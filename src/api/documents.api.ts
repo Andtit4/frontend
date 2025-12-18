@@ -5,7 +5,9 @@ export interface EducationDocument {
   originalName: string;
   fileSize: number;
   mimeType: string;
+  extractedText?: string;
   isProcessed: boolean;
+  processingError?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -30,7 +32,14 @@ export const documentsApi = {
    * Récupérer tous les documents d'un assistant
    */
   async getDocuments(assistantId: string): Promise<ApiResponse<{ documents: EducationDocument[] }>> {
-    return apiClient.get(`/documents/${assistantId}`);
+    return apiClient.get(`/documents/assistant/${assistantId}`);
+  },
+
+  /**
+   * Récupérer un document par ID
+   */
+  async getDocumentById(documentId: string): Promise<ApiResponse<{ document: EducationDocument }>> {
+    return apiClient.get(`/documents/${documentId}`);
   },
 
   /**
