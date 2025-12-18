@@ -21,11 +21,8 @@ export const documentsApi = {
     formData.append('document', file);
     formData.append('assistantId', assistantId);
 
-    return apiClient.post('/documents/upload', formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data'
-      }
-    });
+    // L'intercepteur dans client.ts gère automatiquement le Content-Type pour FormData
+    return apiClient.post('/documents/upload', formData);
   },
 
   /**

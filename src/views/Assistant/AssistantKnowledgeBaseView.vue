@@ -40,7 +40,8 @@
       </div>
 
       <!-- Support Client: Questions de vérification -->
-      <div v-else-if="assistant?.domain === 'customer-support'">
+      <div v-if="assistant?.domain === 'customer-support'" class="mb-8">
+        <h2 class="text-2xl font-bold text-gray-900 mb-6">Questions de vérification</h2>
         <!-- Questions List -->
         <div v-if="questions.length > 0" class="space-y-4">
           <div
@@ -113,8 +114,9 @@
         </div>
       </div>
 
-      <!-- Education: Documents PDF -->
-      <div v-else-if="assistant?.domain === 'education'">
+      <!-- Documents PDF (tous les domaines sauf Sales) -->
+      <div v-if="assistant?.domain !== 'sales'">
+        <h2 v-if="assistant?.domain === 'customer-support'" class="text-2xl font-bold text-gray-900 mb-6">Documents PDF</h2>
         <!-- Upload Zone -->
         <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
           <h2 class="text-xl font-semibold text-gray-900 mb-4">Ajouter un document PDF</h2>
@@ -228,7 +230,8 @@ onMounted(async () => {
   await loadAssistant();
   if (assistant.value?.domain === 'customer-support') {
     await loadQuestions();
-  } else if (assistant.value?.domain === 'education') {
+  }
+  if (assistant.value?.domain !== 'sales') {
     await loadDocuments();
   }
 });
