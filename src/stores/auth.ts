@@ -32,6 +32,10 @@ export const useAuthStore = defineStore('auth', () => {
       
       if (response.success && response.data) {
         user.value = response.data.user;
+        // Stocker le token dans localStorage
+        if (response.data.token) {
+          localStorage.setItem('auth_token', response.data.token);
+        }
         await router.push('/dashboard');
         return true;
       }
@@ -59,6 +63,10 @@ export const useAuthStore = defineStore('auth', () => {
       
       if (response.success && response.data) {
         user.value = response.data.user;
+        // Stocker le token dans localStorage
+        if (response.data.token) {
+          localStorage.setItem('auth_token', response.data.token);
+        }
         await router.push('/dashboard');
         return true;
       }
@@ -88,6 +96,8 @@ export const useAuthStore = defineStore('auth', () => {
       console.debug('Erreur lors de la déconnexion (ignorée):', err);
     } finally {
       user.value = null;
+      // Supprimer le token du localStorage
+      localStorage.removeItem('auth_token');
       await router.push('/login');
     }
   }
@@ -129,6 +139,8 @@ export const useAuthStore = defineStore('auth', () => {
   function clearLocalState(): void {
     user.value = null;
     error.value = null;
+    // Supprimer le token du localStorage
+    localStorage.removeItem('auth_token');
   }
 
   return {

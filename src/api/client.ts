@@ -40,6 +40,12 @@ class ApiClient {
     // Intercepteur de requête
     this.instance.interceptors.request.use(
       (config: InternalAxiosRequestConfig) => {
+        // Ajouter le token d'authentification si disponible
+        const token = localStorage.getItem('auth_token');
+        if (token && config.headers) {
+          config.headers.Authorization = `Bearer ${token}`;
+        }
+
         // Pour FormData, supprimer Content-Type pour laisser le navigateur ajouter le boundary
         if (config.data instanceof FormData && config.headers) {
           delete config.headers['Content-Type'];
