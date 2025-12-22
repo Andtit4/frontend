@@ -239,3 +239,4 @@ En cas de problème :
 3. Vérifier le firewall : `firewall-cmd --list-ports`
 4. Vérifier Nginx : `podman exec ia-assist-frontend nginx -t`
 
+

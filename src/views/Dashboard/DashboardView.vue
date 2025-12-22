@@ -155,7 +155,15 @@
           >
             <div class="flex items-center justify-between mb-4">
               <div class="flex items-center">
-                <div class="w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg" :style="{ backgroundColor: assistant.config.primaryColor }">
+                <!-- Profile Image or Initials -->
+                <div v-if="assistant.profileImage" class="w-12 h-12 rounded-full overflow-hidden border-2" :style="{ borderColor: assistant.config.primaryColor }">
+                  <img 
+                    :src="`http://72.60.124.186:6010${assistant.profileImage}`" 
+                    :alt="assistant.name"
+                    class="w-full h-full object-cover"
+                  />
+                </div>
+                <div v-else class="w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg" :style="{ backgroundColor: assistant.config.primaryColor }">
                   {{ assistant.name.substring(0, 2).toUpperCase() }}
                 </div>
                 <div class="ml-3">

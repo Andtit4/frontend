@@ -52,6 +52,63 @@
           <div class="space-y-4">
             <h3 class="text-xl font-semibold text-gray-900">Informations générales</h3>
 
+            <!-- Profile Image Upload -->
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2">Image de profil</label>
+              <div class="flex items-center gap-6">
+                <!-- Preview -->
+                <div class="relative">
+                  <div 
+                    v-if="profileImagePreview || currentProfileImage"
+                    class="w-24 h-24 rounded-full overflow-hidden border-2 border-gray-200"
+                  >
+                    <img 
+                      :src="profileImagePreview || getImageUrl(currentProfileImage!)" 
+                      alt="Profile"
+                      class="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div 
+                    v-else
+                    class="w-24 h-24 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white text-3xl font-bold"
+                  >
+                    {{ formData.name ? formData.name[0].toUpperCase() : '?' }}
+                  </div>
+                  
+                  <!-- Delete button -->
+                  <button
+                    v-if="profileImagePreview || currentProfileImage"
+                    type="button"
+                    @click="removeProfileImage"
+                    class="absolute -top-2 -right-2 w-6 h-6 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center transition"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                  </button>
+                </div>
+
+                <!-- Upload button -->
+                <div>
+                  <input
+                    ref="fileInput"
+                    type="file"
+                    accept="image/*"
+                    @change="handleImageSelect"
+                    class="hidden"
+                  />
+                  <button
+                    type="button"
+                    @click="$refs.fileInput?.click()"
+                    class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition font-medium"
+                  >
+                    {{ profileImagePreview || currentProfileImage ? 'Changer l\'image' : 'Choisir une image' }}
+                  </button>
+                  <p class="text-xs text-gray-500 mt-2">JPG, PNG, GIF ou WEBP (Max 10MB)</p>
+                </div>
+              </div>
+            </div>
+
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-2">Nom de l'assistant *</label>
               <input
@@ -268,7 +325,19 @@
                 class="p-6 rounded-xl text-white text-center"
                 :style="{ backgroundColor: formData.config.primaryColor }"
               >
-                <div class="text-3xl font-bold mb-2">AI</div>
+                <!-- Profile Image or Initials -->
+                <div class="flex justify-center mb-4">
+                  <div v-if="profileImagePreview || currentProfileImage" class="w-16 h-16 rounded-full overflow-hidden border-2 border-white">
+                    <img 
+                      :src="profileImagePreview || getImageUrl(currentProfileImage!)" 
+                      alt="Profile"
+                      class="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div v-else class="w-16 h-16 rounded-full bg-white bg-opacity-20 flex items-center justify-center text-2xl font-bold">
+                    {{ formData.name ? formData.name[0].toUpperCase() : '?' }}
+                  </div>
+                </div>
                 <div class="text-sm">{{ formData.config.welcomeMessage }}</div>
               </div>
             </div>
@@ -310,6 +379,7 @@ import { reactive, onMounted, computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAssistantsStore } from '@/stores/assistants';
 import { AssistantDomain } from '@/api';
+import { API_CONFIG } from '@/config/api';
 
 const route = useRoute();
 const router = useRouter();
@@ -317,6 +387,10 @@ const assistantsStore = useAssistantsStore();
 
 const isEditMode = computed(() => !!route.params.id);
 const showExamples = ref(false);
+const fileInput = ref<HTMLInputElement | null>(null);
+const profileImageFile = ref<File | null>(null);
+const profileImagePreview = ref<string | null>(null);
+const currentProfileImage = ref<string | null>(null);
 
 const formData = reactive({
   name: '',
@@ -331,6 +405,56 @@ const formData = reactive({
   },
 });
 
+function getImageUrl(path: string): string {
+  return `${API_CONFIG.baseURL}${path}`;
+}
+
+function handleImageSelect(event: Event): void {
+  const target = event.target as HTMLInputElement;
+  const file = target.files?.[0];
+  
+  if (file) {
+    // Vérifier le type
+    if (!file.type.startsWith('image/')) {
+      alert('Veuillez sélectionner une image');
+      return;
+    }
+    
+    // Vérifier la taille (10MB max)
+    if (file.size > 10 * 1024 * 1024) {
+      alert('L\'image ne doit pas dépasser 10MB');
+      return;
+    }
+    
+    profileImageFile.value = file;
+    
+    // Créer une preview
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      profileImagePreview.value = e.target?.result as string;
+    };
+    reader.readAsDataURL(file);
+  }
+}
+
+async function removeProfileImage(): Promise<void> {
+  if (isEditMode.value && currentProfileImage.value && typeof route.params.id === 'string') {
+    // Si on est en mode édition et qu'il y a une image existante, la supprimer du serveur
+    const success = await assistantsStore.deleteProfileImage(route.params.id);
+    if (success) {
+      currentProfileImage.value = null;
+    }
+  }
+  
+  // Réinitialiser la preview et le fichier
+  profileImageFile.value = null;
+  profileImagePreview.value = null;
+  
+  if (fileInput.value) {
+    fileInput.value.value = '';
+  }
+}
+
 onMounted(async () => {
   if (isEditMode.value && typeof route.params.id === 'string') {
     const success = await assistantsStore.fetchAssistantById(route.params.id);
@@ -341,6 +465,7 @@ onMounted(async () => {
       formData.domain = assistant.domain;
       formData.config = { ...assistant.config };
       formData.config.systemInstructions = assistant.config?.systemInstructions || '';
+      currentProfileImage.value = assistant.profileImage || null;
     }
   }
 });
@@ -441,6 +566,11 @@ async function handleSubmit() {
     });
 
     if (success) {
+      // Uploader l'image si une nouvelle a été sélectionnée
+      if (profileImageFile.value) {
+        await assistantsStore.uploadProfileImage(route.params.id, profileImageFile.value);
+      }
+      
       await router.push('/dashboard');
     }
   } else {
@@ -452,6 +582,11 @@ async function handleSubmit() {
     });
 
     if (assistant) {
+      // Uploader l'image si une a été sélectionnée
+      if (profileImageFile.value) {
+        await assistantsStore.uploadProfileImage(assistant._id, profileImageFile.value);
+      }
+      
       await router.push('/dashboard');
     }
     // If assistant is null, error will be displayed from store.error

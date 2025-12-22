@@ -17,3 +17,4 @@ ls -lah /opt/ia-assist-frontend/dist/assets/*.css 2>/dev/null || echo "❌ Pas d
 
 ENDSSH
 
+

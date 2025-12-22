@@ -218,6 +218,78 @@ export const useAssistantsStore = defineStore('assistants', () => {
     currentAssistant.value = null;
   }
 
+  /**
+   * Uploader une image de profil
+   */
+  async function uploadProfileImage(id: string, file: File): Promise<boolean> {
+    loading.value = true;
+    error.value = null;
+
+    try {
+      const response = await assistantsApi.uploadProfileImage(id, file);
+      
+      if (response.success && response.data) {
+        // Mettre à jour l'assistant dans la liste
+        const index = assistants.value.findIndex(a => a._id === id);
+        if (index !== -1) {
+          assistants.value[index] = response.data.assistant;
+        }
+        
+        // Mettre à jour l'assistant courant si c'est le même
+        if (currentAssistant.value?._id === id) {
+          currentAssistant.value = response.data.assistant;
+        }
+        
+        return true;
+      }
+      
+      error.value = response.message || 'Erreur lors de l\'upload de l\'image';
+      return false;
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Erreur lors de l\'upload';
+      error.value = errorMessage;
+      return false;
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  /**
+   * Supprimer l'image de profil
+   */
+  async function deleteProfileImage(id: string): Promise<boolean> {
+    loading.value = true;
+    error.value = null;
+
+    try {
+      const response = await assistantsApi.deleteProfileImage(id);
+      
+      if (response.success && response.data) {
+        // Mettre à jour l'assistant dans la liste
+        const index = assistants.value.findIndex(a => a._id === id);
+        if (index !== -1) {
+          assistants.value[index] = response.data.assistant;
+        }
+        
+        // Mettre à jour l'assistant courant si c'est le même
+        if (currentAssistant.value?._id === id) {
+          currentAssistant.value = response.data.assistant;
+        }
+        
+        return true;
+      }
+      
+      error.value = response.message || 'Erreur lors de la suppression de l\'image';
+      return false;
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Erreur lors de la suppression';
+      error.value = errorMessage;
+      return false;
+    } finally {
+      loading.value = false;
+    }
+  }
+
   return {
     // State
     assistants,
@@ -237,6 +309,8 @@ export const useAssistantsStore = defineStore('assistants', () => {
     updateAssistant,
     deleteAssistant,
     getEmbedCode,
+    uploadProfileImage,
+    deleteProfileImage,
     clearError,
     clearCurrentAssistant,
   };

@@ -36,6 +36,7 @@ export interface Assistant {
   domain: AssistantDomain;
   company: string;
   config: AssistantConfig;
+  profileImage?: string;
   isActive: boolean;
   isPublished: boolean;
   totalConversations: number;
@@ -130,6 +131,30 @@ export const assistantsApi = {
   async getEmbedCode(id: string): Promise<ApiResponse<{ embedCode: string }>> {
     return apiClient.get<{ embedCode: string }>(
       API_ENDPOINTS.assistants.embed(id)
+    );
+  },
+
+  /**
+   * Uploader une image de profil pour un assistant
+   */
+  async uploadProfileImage(id: string, file: File): Promise<ApiResponse<{ assistant: Assistant }>> {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    // Ne pas définir Content-Type manuellement pour FormData
+    // Axios le fait automatiquement et ajoute le boundary nécessaire
+    return apiClient.post<{ assistant: Assistant }>(
+      `/assistants/${id}/profile-image`,
+      formData
+    );
+  },
+
+  /**
+   * Supprimer l'image de profil d'un assistant
+   */
+  async deleteProfileImage(id: string): Promise<ApiResponse<{ assistant: Assistant }>> {
+    return apiClient.delete<{ assistant: Assistant }>(
+      `/assistants/${id}/profile-image`
     );
   },
 };

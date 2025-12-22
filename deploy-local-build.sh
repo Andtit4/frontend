@@ -88,3 +88,4 @@ echo "  1. Navigation privée (Ctrl+Shift+N)"
 echo "  2. Ou vider le cache (Ctrl+Shift+Delete)"
 echo ""
 
+

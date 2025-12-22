@@ -26,3 +26,4 @@ podman exec ia-assist-frontend du -h /usr/share/nginx/html/assets/*.css
 
 ENDSSH
 
+

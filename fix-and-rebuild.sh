@@ -17,3 +17,4 @@ echo ""
 echo "🎉 Déploiement terminé !"
 echo "Frontend: http://72.60.124.186:6011"
 
+
