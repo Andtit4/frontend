@@ -39,3 +39,4 @@ echo "3. Si vous ne voyez QUE du blanc = Problème navigateur"
 ENDSSH
 
 
+
