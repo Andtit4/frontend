@@ -116,6 +116,12 @@
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
                   <button
+                    @click="$router.push(`/admin/assistants/${assistant._id}/details`)"
+                    class="text-blue-600 hover:text-blue-900 font-semibold"
+                  >
+                    Détails
+                  </button>
+                  <button
                     @click="toggleStatus(assistant)"
                     :class="{
                       'text-green-600 hover:text-green-900': !assistant.isActive,
@@ -212,10 +218,11 @@ async function loadAssistants() {
     const response = await adminApi.getAssistantsAdmin(params);
 
     if (response.success && response.data) {
-      assistants.value = response.data.docs as PopulatedAssistant[];
-      totalPages.value = response.data.totalPages;
-      totalAssistants.value = response.data.totalDocs;
-      currentPage.value = response.data.page;
+      // Le backend retourne { assistants, pagination }
+      assistants.value = (response.data.assistants || []) as PopulatedAssistant[];
+      totalPages.value = response.data.pagination?.pages || 1;
+      totalAssistants.value = response.data.pagination?.total || 0;
+      currentPage.value = response.data.pagination?.page || 1;
     } else {
       error.value = response.error || 'Erreur lors du chargement';
     }
@@ -264,7 +271,7 @@ async function deleteAssistant(assistant: PopulatedAssistant) {
   }
 
   try {
-    const response = await adminApi.deleteAssistantAdmin(assistant._id);
+    const response = await adminApi.deleteAssistant(assistant._id);
     if (response.success) {
       alert('Assistant supprimé avec succès');
       await loadAssistants();

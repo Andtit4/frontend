@@ -239,6 +239,23 @@
           </button>
 
           <button
+            @click="$router.push('/admin/orders')"
+            class="bg-white rounded-xl shadow-sm p-6 hover:shadow-md transition text-left"
+          >
+            <div class="flex items-center gap-4">
+              <div class="bg-pink-100 p-3 rounded-lg">
+                <svg class="w-6 h-6 text-pink-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
+                </svg>
+              </div>
+              <div>
+                <p class="font-semibold text-gray-900">Commandes</p>
+                <p class="text-sm text-gray-600">Voir toutes</p>
+              </div>
+            </div>
+          </button>
+
+          <button
             @click="$router.push('/admin/assistants')"
             class="bg-white rounded-xl shadow-sm p-6 hover:shadow-md transition text-left"
           >

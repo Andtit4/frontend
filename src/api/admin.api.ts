@@ -251,6 +251,23 @@ export const adminApi = {
   },
 
   /**
+   * Activer/désactiver une entreprise
+   */
+  async updateCompanyStatus(
+    companyId: string,
+    isActive: boolean
+  ): Promise<ApiResponse<{ company: CompanyWithStats }>> {
+    return apiClient.put<{ company: CompanyWithStats }>(`/admin/companies/${companyId}/status`, { isActive });
+  },
+
+  /**
+   * Supprimer une entreprise
+   */
+  async deleteCompany(companyId: string): Promise<ApiResponse<null>> {
+    return apiClient.delete<null>(`/admin/companies/${companyId}`);
+  },
+
+  /**
    * Modifier l'abonnement d'une entreprise
    */
   async updateSubscription(
@@ -298,7 +315,7 @@ export const adminApi = {
   },
 
   /**
-   * Récupérer tous les assistants
+   * Récupérer tous les assistants (simple)
    */
   async getAllAssistants(params?: {
     page?: number;
@@ -309,6 +326,28 @@ export const adminApi = {
     if (params?.limit) queryParams.append('limit', params.limit.toString());
 
     return apiClient.get<{ assistants: AssistantAdmin[]; pagination: Pagination }>(
+      `/admin/assistants?${queryParams.toString()}`
+    );
+  },
+
+  /**
+   * Récupérer tous les assistants avec filtres avancés
+   */
+  async getAssistantsAdmin(params?: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    companyId?: string;
+    userId?: string;
+  }): Promise<ApiResponse<any>> {
+    const queryParams = new URLSearchParams();
+    if (params?.page) queryParams.append('page', params.page.toString());
+    if (params?.limit) queryParams.append('limit', params.limit.toString());
+    if (params?.search) queryParams.append('search', params.search);
+    if (params?.companyId) queryParams.append('companyId', params.companyId);
+    if (params?.userId) queryParams.append('userId', params.userId);
+
+    return apiClient.get<any>(
       `/admin/assistants?${queryParams.toString()}`
     );
   },
@@ -351,6 +390,45 @@ export const adminApi = {
     return apiClient.get<{ emails: EmailLogModel[]; pagination: Pagination }>(
       `/admin/emails?${queryParams.toString()}`
     );
+  },
+
+  /**
+   * Récupérer toutes les commandes
+   */
+  async getAllOrders(params?: {
+    page?: number;
+    limit?: number;
+    status?: string;
+    search?: string;
+  }): Promise<ApiResponse<any>> {
+    const queryParams = new URLSearchParams();
+    if (params?.page) queryParams.append('page', params.page.toString());
+    if (params?.limit) queryParams.append('limit', params.limit.toString());
+    if (params?.status) queryParams.append('status', params.status);
+    if (params?.search) queryParams.append('search', params.search);
+
+    return apiClient.get<any>(`/admin/orders?${queryParams.toString()}`);
+  },
+
+  /**
+   * Récupérer les détails d'une commande
+   */
+  async getOrderDetails(orderId: string): Promise<ApiResponse<any>> {
+    return apiClient.get<any>(`/admin/orders/${orderId}`);
+  },
+
+  /**
+   * Modifier le statut d'une commande
+   */
+  async updateOrderStatus(orderId: string, status: string): Promise<ApiResponse<any>> {
+    return apiClient.put<any>(`/admin/orders/${orderId}/status`, { status });
+  },
+
+  /**
+   * Récupérer les détails complets d'un assistant
+   */
+  async getAssistantDetails(assistantId: string): Promise<ApiResponse<any>> {
+    return apiClient.get<any>(`/admin/assistants/${assistantId}/details`);
   },
 };
 

@@ -27,12 +27,10 @@
   const API_KEY = config.apiKey;
   const WIDGET_CONFIG = config.config || {};
 
-  // Variables globales
   let conversationId = null;
   let isOpen = false;
   let isInitialized = false;
 
-  // Styles CSS du widget
   const styles = `
     .ai-assistant-widget {
       position: fixed;
@@ -232,12 +230,10 @@
     }
   `;
 
-  // Injecter les styles
   const styleSheet = document.createElement('style');
   styleSheet.textContent = styles;
   document.head.appendChild(styleSheet);
 
-  // HTML du widget
   const widgetHTML = `
     <div class="ai-assistant-widget">
       <button class="ai-assistant-button" id="ai-assistant-toggle">
@@ -277,12 +273,10 @@
     </div>
   `;
 
-  // Injecter le widget dans le DOM
   const container = document.createElement('div');
   container.innerHTML = widgetHTML;
   document.body.appendChild(container.firstElementChild);
 
-  // Récupérer les éléments
   const toggleButton = document.getElementById('ai-assistant-toggle');
   const chatContainer = document.getElementById('ai-assistant-chat');
   const closeButton = document.getElementById('ai-assistant-close');
@@ -290,7 +284,6 @@
   const inputField = document.getElementById('ai-assistant-input');
   const sendButton = document.getElementById('ai-assistant-send');
 
-  // Fonctions utilitaires
   function apiRequest(endpoint, options = {}) {
     return fetch(`${API_URL}/api/v1/widget${endpoint}`, {
       ...options,
@@ -363,7 +356,6 @@
     
     if (!message || !conversationId) return;
 
-    // Afficher le message de l'utilisateur
     addMessage(message, 'user');
     inputField.value = '';
     sendButton.disabled = true;

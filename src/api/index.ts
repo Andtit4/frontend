@@ -24,8 +24,9 @@ export type {
   AssistantConfig,
   CreateAssistantData,
   UpdateAssistantData,
+  QuickQuestion,
 } from './assistants.api';
-export { AssistantDomain } from './assistants.api';
+export { AssistantDomain, SupportedLanguage } from './assistants.api';
 export type { AssistantStats, UserStats } from './analytics.api';
 export type { Conversation, ConversationMessage, Pagination, ConversationStats } from './conversations.api';
 export type { Subscription, UpdateProfileData, ChangePasswordData } from './user.api';

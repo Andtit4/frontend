@@ -174,6 +174,213 @@
 
           <div class="border-t pt-6"></div>
 
+          <!-- Langues supportées -->
+          <div class="space-y-4">
+            <h3 class="text-xl font-semibold text-gray-900">Langues disponibles</h3>
+            <p class="text-sm text-gray-600">
+              Sélectionnez les langues que les utilisateurs pourront choisir au démarrage du chat
+            </p>
+            
+            <div class="flex gap-4">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  v-model="selectedLanguages"
+                  value="fr"
+                  class="w-5 h-5 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
+                />
+                <span class="text-gray-700">🇫🇷 Français</span>
+              </label>
+              
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  v-model="selectedLanguages"
+                  value="en"
+                  class="w-5 h-5 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
+                />
+                <span class="text-gray-700">🇬🇧 English</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="border-t pt-6"></div>
+
+          <!-- Questions rapides -->
+          <div class="space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-xl font-semibold text-gray-900">Questions rapides</h3>
+                <p class="text-sm text-gray-600">
+                  Prédéfinissez des questions fréquentes pour aider vos utilisateurs
+                </p>
+              </div>
+              <button
+                type="button"
+                @click="addQuickQuestion"
+                class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition font-medium flex items-center gap-2"
+              >
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                </svg>
+                Ajouter une question
+              </button>
+            </div>
+
+            <!-- Liste des questions -->
+            <div v-if="quickQuestions.length > 0" class="space-y-3">
+              <div
+                v-for="(item, index) in quickQuestions"
+                :key="index"
+                class="bg-gray-50 border border-gray-200 rounded-lg p-4"
+              >
+                <div class="flex items-start justify-between mb-2">
+                  <span class="text-sm font-medium text-gray-700">Question {{ index + 1 }}</span>
+                  <button
+                    type="button"
+                    @click="removeQuickQuestion(index)"
+                    class="text-red-500 hover:text-red-700 transition"
+                  >
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                  </button>
+                </div>
+                
+                <div class="space-y-2">
+                  <input
+                    v-model="item.question"
+                    type="text"
+                    placeholder="Exemple : Quels sont vos horaires d'ouverture ?"
+                    class="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition text-sm"
+                  />
+                  <textarea
+                    v-model="item.answer"
+                    rows="2"
+                    placeholder="Exemple : Nous sommes ouverts du lundi au vendredi de 9h à 18h."
+                    class="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition text-sm"
+                  ></textarea>
+                </div>
+              </div>
+            </div>
+
+            <div v-else class="text-center py-8 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300">
+              <p class="text-gray-500">Aucune question rapide configurée</p>
+              <p class="text-sm text-gray-400 mt-1">Cliquez sur "Ajouter une question" pour commencer</p>
+            </div>
+          </div>
+
+          <div class="border-t pt-6"></div>
+
+          <!-- Données JSON Structurées -->
+          <div class="space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-xl font-semibold text-gray-900">Données structurées (JSON)</h3>
+                <p class="text-sm text-gray-600">
+                  Importez des données au format JSON pour enrichir la base de connaissances de l'assistant
+                </p>
+              </div>
+              <button
+                v-if="jsonData"
+                type="button"
+                @click="clearJsonData"
+                class="px-4 py-2 bg-red-100 hover:bg-red-200 text-red-700 rounded-lg transition font-medium flex items-center gap-2"
+              >
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                </svg>
+                Effacer
+              </button>
+            </div>
+
+            <!-- Zone de saisie JSON -->
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2">
+                Données JSON
+                <span class="text-xs text-gray-500 ml-2">(Format JSON valide requis)</span>
+              </label>
+              
+              <div class="relative">
+                <textarea
+                  v-model="jsonInput"
+                  @blur="validateAndSaveJson"
+                  rows="12"
+                  class="w-full px-4 py-3 rounded-lg border font-mono text-sm"
+                  :class="jsonError ? 'border-red-300 focus:ring-red-500' : 'border-gray-300 focus:ring-blue-500'"
+                  placeholder='Exemple :
+{
+  "produits": [
+    {
+      "id": 1,
+      "nom": "iPhone 15 Pro",
+      "prix": 1229,
+      "stock": 45,
+      "description": "Smartphone haut de gamme"
+    }
+  ],
+  "horaires": {
+    "lundi": "9h-18h",
+    "mardi": "9h-18h"
+  },
+  "contact": {
+    "email": "contact@example.com",
+    "telephone": "+33123456789"
+  }
+}'
+                ></textarea>
+
+                <!-- Indicateur de validité -->
+                <div class="absolute top-2 right-2">
+                  <div v-if="jsonData && !jsonError" class="flex items-center gap-2 text-green-600 text-sm">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                      <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                    </svg>
+                    <span class="font-medium">Valide</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Message d'erreur -->
+              <div v-if="jsonError" class="mt-2 text-sm text-red-600 flex items-start gap-2">
+                <svg class="w-5 h-5 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                  <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path>
+                </svg>
+                <span>{{ jsonError }}</span>
+              </div>
+
+              <!-- Statistiques -->
+              <div v-if="jsonData && !jsonError" class="mt-3 flex items-center gap-4 text-sm text-gray-600">
+                <div class="flex items-center gap-2">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                  </svg>
+                  <span>{{ jsonInput.length }} caractères</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"></path>
+                  </svg>
+                  <span>{{ Object.keys(jsonData).length }} clés principales</span>
+                </div>
+              </div>
+
+              <!-- Exemples -->
+              <div class="mt-4 bg-blue-50 border border-blue-200 rounded-lg p-4">
+                <h4 class="font-semibold text-blue-900 text-sm mb-2">💡 Exemples d'utilisation</h4>
+                <ul class="text-xs text-blue-800 space-y-1">
+                  <li>• <strong>Catalogue produits</strong> : Liste de produits avec prix, stock, descriptions</li>
+                  <li>• <strong>FAQ structurée</strong> : Questions/réponses organisées par catégories</li>
+                  <li>• <strong>Horaires/Tarifs</strong> : Plannings, grilles tarifaires</li>
+                  <li>• <strong>Informations entreprise</strong> : Coordonnées, équipe, services</li>
+                  <li>• <strong>Données métier</strong> : Toute donnée structurée pertinente pour l'assistant</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="border-t pt-6"></div>
+
           <!-- Base de connaissances (si en édition) -->
           <div v-if="isEditMode" class="space-y-4 bg-gradient-to-br from-orange-50 to-amber-50 border-2 border-orange-300 rounded-xl p-6">
             <div class="flex items-center justify-between">
@@ -378,7 +585,7 @@
 import { reactive, onMounted, computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAssistantsStore } from '@/stores/assistants';
-import { AssistantDomain } from '@/api';
+import { AssistantDomain, QuickQuestion } from '@/api';
 import { API_CONFIG } from '@/config/api';
 
 const route = useRoute();
@@ -391,6 +598,17 @@ const fileInput = ref<HTMLInputElement | null>(null);
 const profileImageFile = ref<File | null>(null);
 const profileImagePreview = ref<string | null>(null);
 const currentProfileImage = ref<string | null>(null);
+
+// Langues sélectionnées
+const selectedLanguages = ref<string[]>(['fr', 'en']);
+
+// Questions rapides
+const quickQuestions = ref<QuickQuestion[]>([]);
+
+// Données JSON
+const jsonInput = ref<string>('');
+const jsonData = ref<any>(null);
+const jsonError = ref<string>('');
 
 const formData = reactive({
   name: '',
@@ -455,6 +673,43 @@ async function removeProfileImage(): Promise<void> {
   }
 }
 
+// Fonctions pour gérer les questions rapides
+function addQuickQuestion() {
+  quickQuestions.value.push({
+    question: '',
+    answer: ''
+  });
+}
+
+function removeQuickQuestion(index: number) {
+  quickQuestions.value.splice(index, 1);
+}
+
+// Fonctions pour gérer les données JSON
+function validateAndSaveJson() {
+  jsonError.value = '';
+  
+  if (!jsonInput.value.trim()) {
+    jsonData.value = null;
+    return;
+  }
+
+  try {
+    const parsed = JSON.parse(jsonInput.value);
+    jsonData.value = parsed;
+    jsonError.value = '';
+  } catch (error: any) {
+    jsonError.value = `JSON invalide : ${error.message}`;
+    jsonData.value = null;
+  }
+}
+
+function clearJsonData() {
+  jsonInput.value = '';
+  jsonData.value = null;
+  jsonError.value = '';
+}
+
 onMounted(async () => {
   if (isEditMode.value && typeof route.params.id === 'string') {
     const success = await assistantsStore.fetchAssistantById(route.params.id);
@@ -466,6 +721,20 @@ onMounted(async () => {
       formData.config = { ...assistant.config };
       formData.config.systemInstructions = assistant.config?.systemInstructions || '';
       currentProfileImage.value = assistant.profileImage || null;
+      
+      // Charger les langues et questions
+      if (assistant.config?.supportedLanguages) {
+        selectedLanguages.value = assistant.config.supportedLanguages as string[];
+      }
+      if (assistant.config?.quickQuestions) {
+        quickQuestions.value = [...assistant.config.quickQuestions];
+      }
+      
+      // Charger les données JSON
+      if (assistant.config?.structuredData) {
+        jsonData.value = assistant.config.structuredData;
+        jsonInput.value = JSON.stringify(assistant.config.structuredData, null, 2);
+      }
     }
   }
 });
@@ -557,12 +826,29 @@ async function handleSubmit() {
   // Clear previous errors
   assistantsStore.clearError();
 
+  // Valider le JSON avant l'envoi
+  if (jsonInput.value.trim()) {
+    validateAndSaveJson();
+    if (jsonError.value) {
+      alert('Veuillez corriger les erreurs JSON avant de sauvegarder');
+      return;
+    }
+  }
+
+  // Préparer la config avec les langues, questions et données JSON
+  const configData = {
+    ...formData.config,
+    supportedLanguages: selectedLanguages.value,
+    quickQuestions: quickQuestions.value.filter(q => q.question && q.answer), // Filtrer les questions vides
+    structuredData: jsonData.value, // Ajouter les données JSON
+  };
+
   if (isEditMode.value && typeof route.params.id === 'string') {
     const success = await assistantsStore.updateAssistant(route.params.id, {
       name: formData.name,
       description: formData.description,
       domain: formData.domain,
-      config: formData.config,
+      config: configData,
     });
 
     if (success) {
@@ -578,7 +864,7 @@ async function handleSubmit() {
       name: formData.name,
       description: formData.description,
       domain: formData.domain,
-      config: formData.config,
+      config: configData,
     });
 
     if (assistant) {

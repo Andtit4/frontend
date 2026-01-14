@@ -48,6 +48,10 @@ const router = createRouter({
       }
     },
     {
+      path: '/assistants',
+      redirect: '/dashboard'
+    },
+    {
       path: '/assistants/new',
       name: 'NewAssistant',
       component: () => import('@/views/Assistant/AssistantFormView.vue'),
@@ -216,6 +220,26 @@ const router = createRouter({
         title: 'Historique des emails'
       }
     },
+    {
+      path: '/admin/orders',
+      name: 'AdminOrders',
+      component: () => import('@/views/Admin/AdminOrdersView.vue'),
+      meta: { 
+        requiresAuth: true,
+        requiresAdmin: true,
+        title: 'Gestion des commandes'
+      }
+    },
+    {
+      path: '/admin/assistants/:id/details',
+      name: 'AdminAssistantDetails',
+      component: () => import('@/views/Admin/AdminAssistantDetailsView.vue'),
+      meta: { 
+        requiresAuth: true,
+        requiresAdmin: true,
+        title: 'Détails de l\'assistant'
+      }
+    },
     // 🛒 Orders & Tracking
     {
       path: '/orders',
@@ -270,8 +294,8 @@ router.beforeEach(async (to, from, next) => {
     // Vérifier si la route nécessite un rôle admin
     if (to.meta.requiresAdmin) {
       const user = authStore.user
-      if (!user || (user.role !== 'admin' && user.role !== 'super_admin')) {
-        // Rediriger vers dashboard si pas admin
+      if (!user || user.role !== 'super_admin') {
+        // Rediriger vers dashboard si pas super admin
         next('/dashboard')
         return
       }

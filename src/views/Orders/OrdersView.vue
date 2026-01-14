@@ -1,370 +1,298 @@
 <template>
-  <div class="min-h-screen bg-gray-50">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <!-- Header -->
-      <div class="mb-8">
-        <div class="flex items-center justify-between">
-          <div>
-            <h1 class="text-3xl font-bold text-gray-900">Mes Commandes</h1>
-            <p class="text-gray-600 mt-1">Gérez toutes les commandes de vos clients</p>
-          </div>
-          <button
-            @click="$router.push('/dashboard')"
-            class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg transition"
+  <ModernLayout
+    page-title="Mes Commandes"
+    page-subtitle="Gérez toutes les commandes de vos clients"
+  >
+    <!-- Stats Cards -->
+    <div v-if="stats" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <StatCard
+        title="Total Commandes"
+        :value="stats.totalOrders"
+        :icon="TotalIcon"
+        color="purple"
+      />
+      <StatCard
+        title="En Cours"
+        :value="stats.pendingOrders + stats.confirmedOrders + stats.preparingOrders + stats.deliveringOrders"
+        :icon="PendingIcon"
+        color="orange"
+      />
+      <StatCard
+        title="Livrées"
+        :value="stats.deliveredOrders"
+        :icon="DeliveredIcon"
+        color="green"
+      />
+      <StatCard
+        title="Revenu Total"
+        :value="`${stats.totalRevenue.toFixed(2)} €`"
+        :icon="RevenueIcon"
+        color="blue"
+      />
+    </div>
+
+    <!-- Filters -->
+    <div class="bg-white rounded-2xl shadow-lg p-6 mb-8">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-sm font-bold text-gray-700 mb-2">Statut</label>
+          <select
+            v-model="filters.status"
+            @change="loadOrders"
+            class="w-full px-5 py-3 rounded-xl border-2 border-gray-200 focus:ring-2 focus:ring-[#9c1ffb] focus:border-[#9c1ffb] outline-none transition"
           >
-            ← Retour
-          </button>
+            <option value="">Tous les statuts</option>
+            <option value="pending">En attente</option>
+            <option value="confirmed">Confirmée</option>
+            <option value="preparing">En préparation</option>
+            <option value="ready">Prête</option>
+            <option value="delivering">En livraison</option>
+            <option value="delivered">Livrée</option>
+            <option value="cancelled">Annulée</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-gray-700 mb-2">Type de livraison</label>
+          <select
+            v-model="filters.deliveryType"
+            @change="loadOrders"
+            class="w-full px-5 py-3 rounded-xl border-2 border-gray-200 focus:ring-2 focus:ring-[#9c1ffb] focus:border-[#9c1ffb] outline-none transition"
+          >
+            <option value="">Tous les types</option>
+            <option value="delivery">Livraison</option>
+            <option value="pickup">Retrait sur place</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-gray-700 mb-2">Assistant</label>
+          <select
+            v-model="selectedAssistantId"
+            @change="loadOrders"
+            class="w-full px-5 py-3 rounded-xl border-2 border-gray-200 focus:ring-2 focus:ring-[#9c1ffb] focus:border-[#9c1ffb] outline-none transition"
+          >
+            <option v-for="assistant in assistants" :key="assistant._id" :value="assistant._id">
+              {{ assistant.name }}
+            </option>
+          </select>
         </div>
       </div>
+    </div>
 
-      <!-- Stats Cards -->
-      <div v-if="stats" class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-        <div class="bg-white rounded-lg shadow-sm p-6">
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="text-gray-600 text-sm">Total Commandes</p>
-              <p class="text-2xl font-bold text-gray-900 mt-1">{{ stats.totalOrders }}</p>
-            </div>
-            <div class="bg-blue-100 rounded-full p-3">
-              <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <!-- Loading State -->
+    <div v-if="loading" class="flex justify-center items-center py-20">
+      <div class="inline-block animate-spin rounded-full h-16 w-16 border-4 border-gray-200 border-t-[#9c1ffb]"></div>
+    </div>
+
+    <!-- Error State -->
+    <div v-else-if="error" class="bg-red-50 border-2 border-red-200 rounded-2xl p-8 text-center">
+      <p class="text-red-700 font-medium mb-4">{{ error }}</p>
+      <button @click="loadOrders" class="px-6 py-3 bg-red-600 hover:bg-red-700 text-white rounded-xl transition font-semibold">
+        Réessayer
+      </button>
+    </div>
+
+    <!-- Empty State -->
+    <div v-else-if="orders.length === 0" class="text-center py-20">
+      <div class="w-24 h-24 mx-auto bg-gradient-to-br from-[#9c1ffb]/10 to-purple-100 rounded-full flex items-center justify-center mb-6">
+        <svg class="w-12 h-12 text-[#9c1ffb]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
+        </svg>
+      </div>
+      <p class="text-2xl font-bold text-gray-900 mb-3">Aucune commande</p>
+      <p class="text-gray-500">Vous n'avez pas encore reçu de commandes</p>
+    </div>
+
+    <!-- Orders List -->
+    <div v-else class="space-y-6">
+      <div
+        v-for="order in orders"
+        :key="order._id"
+        class="group bg-white rounded-2xl shadow-lg p-8 hover:shadow-xl transition-all duration-300 border-2 border-transparent hover:border-[#9c1ffb]/20"
+      >
+        <div class="flex items-start justify-between mb-6">
+          <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-[#9c1ffb] to-purple-600 flex items-center justify-center text-white font-bold shadow-md">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
               </svg>
             </div>
-          </div>
-        </div>
-
-        <div class="bg-white rounded-lg shadow-sm p-6">
-          <div class="flex items-center justify-between">
             <div>
-              <p class="text-gray-600 text-sm">En Cours</p>
-              <p class="text-2xl font-bold text-orange-600 mt-1">
-                {{ stats.pendingOrders + stats.confirmedOrders + stats.preparingOrders + stats.deliveringOrders }}
+              <span class="font-mono text-lg font-bold text-gray-900">
+                #{{ order._id.slice(-8).toUpperCase() }}
+              </span>
+              <p class="text-sm text-gray-500 mt-1">
+                {{ new Date(order.createdAt).toLocaleString('fr-FR') }}
               </p>
             </div>
-            <div class="bg-orange-100 rounded-full p-3">
-              <svg class="w-6 h-6 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+          </div>
+          
+          <span
+            :class="getStatusColor(order.status)"
+            class="px-4 py-2 rounded-xl text-sm font-bold shadow-sm"
+          >
+            {{ getStatusLabel(order.status) }}
+          </span>
+        </div>
+
+        <!-- Customer & Delivery Info -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+          <div class="bg-gray-50 rounded-xl p-5">
+            <div class="flex items-center gap-2 mb-3">
+              <svg class="w-5 h-5 text-[#9c1ffb]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
               </svg>
+              <p class="text-sm font-bold text-gray-700">Client</p>
             </div>
+            <p class="text-gray-900 font-semibold">{{ order.customer.firstName }} {{ order.customer.lastName }}</p>
+            <p class="text-sm text-gray-600 mt-1">{{ order.customer.phone }}</p>
+            <p v-if="order.customer.email" class="text-sm text-gray-600">{{ order.customer.email }}</p>
           </div>
-        </div>
 
-        <div class="bg-white rounded-lg shadow-sm p-6">
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="text-gray-600 text-sm">Livrées</p>
-              <p class="text-2xl font-bold text-green-600 mt-1">{{ stats.deliveredOrders }}</p>
-            </div>
-            <div class="bg-green-100 rounded-full p-3">
-              <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+          <div class="bg-gray-50 rounded-xl p-5">
+            <div class="flex items-center gap-2 mb-3">
+              <svg class="w-5 h-5 text-[#9c1ffb]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
               </svg>
+              <p class="text-sm font-bold text-gray-700">Livraison</p>
             </div>
+            <p class="text-gray-900 font-semibold">
+              {{ order.deliveryType === 'delivery' ? 'Livraison' : 'Retrait sur place' }}
+            </p>
+            <p v-if="order.deliveryAddress" class="text-sm text-gray-600 mt-1">
+              {{ order.deliveryAddress.street }}
+            </p>
+            <p v-if="order.deliveryAddress" class="text-sm text-gray-600">
+              {{ order.deliveryAddress.city }}, {{ order.deliveryAddress.postalCode }}
+            </p>
           </div>
         </div>
 
-        <div class="bg-white rounded-lg shadow-sm p-6">
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="text-gray-600 text-sm">Revenu Total</p>
-              <p class="text-2xl font-bold text-blue-600 mt-1">{{ stats.totalRevenue.toFixed(2) }} €</p>
-            </div>
-            <div class="bg-blue-100 rounded-full p-3">
-              <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-              </svg>
-            </div>
+        <!-- Products -->
+        <div class="border-t-2 border-gray-100 pt-6 mb-6">
+          <div class="flex items-center gap-2 mb-4">
+            <svg class="w-5 h-5 text-[#9c1ffb]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+            </svg>
+            <p class="text-sm font-bold text-gray-700">Produits</p>
           </div>
-        </div>
-      </div>
-
-      <!-- Filters -->
-      <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-2">Statut</label>
-            <select
-              v-model="filters.status"
-              @change="loadOrders"
-              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+          <div class="space-y-3">
+            <div
+              v-for="(product, idx) in order.products"
+              :key="idx"
+              class="flex items-center justify-between bg-gray-50 p-4 rounded-xl"
             >
-              <option value="">Tous les statuts</option>
-              <option value="pending">En attente</option>
-              <option value="confirmed">Confirmée</option>
-              <option value="preparing">En préparation</option>
-              <option value="ready">Prête</option>
-              <option value="delivering">En livraison</option>
-              <option value="delivered">Livrée</option>
-              <option value="cancelled">Annulée</option>
-            </select>
-          </div>
-
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-2">Type de livraison</label>
-            <select
-              v-model="filters.deliveryType"
-              @change="loadOrders"
-              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="">Tous les types</option>
-              <option value="delivery">Livraison</option>
-              <option value="pickup">Retrait sur place</option>
-            </select>
-          </div>
-
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-2">Assistant</label>
-            <select
-              v-model="selectedAssistantId"
-              @change="loadOrders"
-              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-            >
-              <option v-for="assistant in assistants" :key="assistant._id" :value="assistant._id">
-                {{ assistant.name }}
-              </option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      <!-- Orders List -->
-      <div v-if="loading" class="text-center py-12">
-        <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-        <p class="text-gray-600 mt-4">Chargement des commandes...</p>
-      </div>
-
-      <div v-else-if="error" class="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
-        <p class="text-red-600">{{ error }}</p>
-        <button @click="loadOrders" class="mt-4 text-blue-600 hover:text-blue-700">Réessayer</button>
-      </div>
-
-      <div v-else-if="orders.length === 0" class="bg-white rounded-lg shadow-sm p-12 text-center">
-        <svg class="mx-auto h-16 w-16 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
-        </svg>
-        <h3 class="mt-4 text-lg font-medium text-gray-900">Aucune commande</h3>
-        <p class="mt-2 text-gray-600">Vous n'avez pas encore reçu de commandes</p>
-      </div>
-
-      <div v-else class="space-y-4">
-        <div
-          v-for="order in orders"
-          :key="order._id"
-          class="bg-white rounded-lg shadow-sm p-6 hover:shadow-md transition"
-        >
-          <div class="flex items-start justify-between">
-            <div class="flex-1">
-              <!-- Order Header -->
-              <div class="flex items-center gap-4 mb-4">
-                <span class="font-mono text-sm font-bold text-gray-900">
-                  #{{ order._id.slice(-8).toUpperCase() }}
+              <div class="flex items-center gap-4">
+                <span class="w-10 h-10 rounded-lg bg-[#9c1ffb]/10 text-[#9c1ffb] flex items-center justify-center font-bold">
+                  {{ product.quantity }}
                 </span>
-                <span
-                  :class="getStatusColor(order.status)"
-                  class="px-3 py-1 rounded-full text-xs font-medium"
-                >
-                  {{ getStatusLabel(order.status) }}
-                </span>
-                <span class="text-sm text-gray-600">
-                  {{ new Date(order.createdAt).toLocaleString('fr-FR') }}
-                </span>
-              </div>
-
-              <!-- Customer Info -->
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                 <div>
-                  <p class="text-sm font-medium text-gray-700">Client</p>
-                  <p class="text-gray-900">{{ order.customer.firstName }} {{ order.customer.lastName }}</p>
-                  <p class="text-sm text-gray-600">{{ order.customer.phone }}</p>
-                </div>
-
-                <div>
-                  <p class="text-sm font-medium text-gray-700">Livraison</p>
-                  <p class="text-gray-900">
-                    {{ order.deliveryType === 'delivery' ? 'Livraison' : 'Retrait sur place' }}
-                  </p>
-                  <p v-if="order.deliveryAddress" class="text-sm text-gray-600">
-                    {{ order.deliveryAddress.street }}, {{ order.deliveryAddress.city }}
-                  </p>
+                  <p class="font-semibold text-gray-900">{{ product.name }}</p>
+                  <p class="text-sm text-gray-500">{{ product.price }} € × {{ product.quantity }}</p>
                 </div>
               </div>
-
-              <!-- Products -->
-              <div class="border-t border-gray-200 pt-4">
-                <p class="text-sm font-medium text-gray-700 mb-2">Produits</p>
-                <div class="space-y-2">
-                  <div
-                    v-for="(product, idx) in order.products"
-                    :key="idx"
-                    class="flex items-center justify-between text-sm"
-                  >
-                    <span class="text-gray-900">
-                      {{ product.quantity }}x {{ product.name }}
-                    </span>
-                    <span class="font-medium text-gray-700">
-                      {{ (product.price * product.quantity).toFixed(2) }} {{ product.currency }}
-                    </span>
-                  </div>
-                </div>
-                <div class="flex items-center justify-between mt-4 pt-4 border-t border-gray-200">
-                  <span class="font-bold text-gray-900">Total</span>
-                  <span class="font-bold text-lg text-blue-600">
-                    {{ order.total.toFixed(2) }} {{ order.currency }}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Actions -->
-            <div class="ml-6 flex flex-col gap-2">
-              <button
-                @click="viewOrder(order)"
-                class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm transition"
-              >
-                Détails
-              </button>
-
-              <!-- Lien Livreur (si livraison) -->
-              <button
-                v-if="order.deliveryType === 'delivery' && order.trackingToken"
-                @click="copyDeliveryLink(order.trackingToken)"
-                class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg text-sm transition flex items-center justify-center gap-2"
-              >
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
-                </svg>
-                Lien Livreur
-              </button>
-              
-              <button
-                v-if="order.status === 'pending'"
-                @click="updateStatus(order._id, 'confirmed')"
-                class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm transition"
-              >
-                Confirmer
-              </button>
-              
-              <button
-                v-if="order.status === 'confirmed'"
-                @click="updateStatus(order._id, 'preparing')"
-                class="bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-lg text-sm transition"
-              >
-                En préparation
-              </button>
-              
-              <button
-                v-if="order.status === 'preparing' && order.deliveryType === 'pickup'"
-                @click="updateStatus(order._id, 'ready')"
-                class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm transition"
-              >
-                Prête
-              </button>
-              
-              <button
-                v-if="order.status === 'preparing' && order.deliveryType === 'delivery'"
-                @click="startDelivery(order)"
-                class="bg-cyan-600 hover:bg-cyan-700 text-white px-4 py-2 rounded-lg text-sm transition"
-              >
-                Livrer
-              </button>
-              
-              <button
-                v-if="['ready', 'delivering'].includes(order.status)"
-                @click="updateStatus(order._id, 'delivered')"
-                class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm transition"
-              >
-                Terminée
-              </button>
-              
-              <button
-                v-if="!['delivered', 'cancelled'].includes(order.status)"
-                @click="updateStatus(order._id, 'cancelled')"
-                class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm transition"
-              >
-                Annuler
-              </button>
+              <p class="font-bold text-gray-900">{{ (product.price * product.quantity).toFixed(2) }} {{ order.currency || '€' }}</p>
             </div>
           </div>
         </div>
-      </div>
 
-      <!-- Pagination -->
-      <div v-if="pagination && pagination.pages > 1" class="mt-8 flex items-center justify-center gap-2">
-        <button
-          v-for="page in pagination.pages"
-          :key="page"
-          @click="changePage(page)"
-          :class="page === pagination.page ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 hover:bg-gray-100'"
-          class="px-4 py-2 rounded-lg font-medium transition"
-        >
-          {{ page }}
-        </button>
+        <!-- Total -->
+        <div class="flex items-center justify-between bg-gradient-to-r from-[#9c1ffb]/10 to-purple-100 p-5 rounded-xl">
+          <p class="text-lg font-bold text-gray-900">Total</p>
+          <p class="text-2xl font-extrabold text-[#9c1ffb]">{{ order.total.toFixed(2) }} {{ order.currency || '€' }}</p>
+        </div>
+
+        <!-- Actions -->
+        <div class="mt-6 flex gap-3">
+          <button
+            v-if="order.status !== 'delivered' && order.status !== 'cancelled'"
+            @click="updateOrderStatus(order)"
+            class="flex-1 bg-[#9c1ffb] hover:bg-purple-700 text-white py-3 px-6 rounded-xl transition font-semibold shadow-md shadow-purple-500/30"
+          >
+            Mettre à jour le statut
+          </button>
+          <button
+            @click="viewOrderDetails(order)"
+            class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 px-6 rounded-xl transition font-semibold"
+          >
+            Voir détails
+          </button>
+        </div>
       </div>
     </div>
-  </div>
+  </ModernLayout>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
-import { useRouter } from 'vue-router';
-import { ordersApi, type Order, type OrderStatus as OrderStatusType, type OrderStats } from '@/api/orders.api';
-import { assistantsApi } from '@/api';
+import { ref, onMounted, h } from 'vue';
+import { ordersApi, assistantsApi } from '@/api';
+import type { Order } from '@/api';
+import ModernLayout from '@/components/layout/ModernLayout.vue';
+import StatCard from '@/components/common/StatCard.vue';
 
-const router = useRouter();
-
-const orders = ref<Order[]>([]);
-const stats = ref<OrderStats | null>(null);
-const assistants = ref<any[]>([]);
-const selectedAssistantId = ref<string>('');
-const loading = ref(false);
+// State
+const loading = ref(true);
 const error = ref<string | null>(null);
+const orders = ref<Order[]>([]);
+const assistants = ref<any[]>([]);
+const selectedAssistantId = ref('');
+
+const stats = ref({
+  totalOrders: 0,
+  pendingOrders: 0,
+  confirmedOrders: 0,
+  preparingOrders: 0,
+  deliveringOrders: 0,
+  deliveredOrders: 0,
+  cancelledOrders: 0,
+  totalRevenue: 0
+});
 
 const filters = ref({
   status: '',
   deliveryType: ''
 });
 
-const pagination = ref({
-  page: 1,
-  limit: 20,
-  total: 0,
-  pages: 1
-});
+// Icons
+const TotalIcon = () => h('svg', { class: 'w-7 h-7', fill: 'none', stroke: 'currentColor', viewBox: '0 0 24 24' }, [
+  h('path', { 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-width': '2', d: 'M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z' })
+]);
 
-async function loadAssistants() {
-  try {
-    const response = await assistantsApi.getAll();
-    if (response.success && response.data) {
-      assistants.value = response.data.assistants;
-      if (assistants.value.length > 0) {
-        selectedAssistantId.value = assistants.value[0]._id;
-        await loadOrders();
-        await loadStats();
-      }
-    }
-  } catch (err: any) {
-    console.error('Erreur chargement assistants:', err);
-    error.value = 'Impossible de charger les assistants';
-  }
-}
+const PendingIcon = () => h('svg', { class: 'w-7 h-7', fill: 'none', stroke: 'currentColor', viewBox: '0 0 24 24' }, [
+  h('path', { 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-width': '2', d: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z' })
+]);
 
+const DeliveredIcon = () => h('svg', { class: 'w-7 h-7', fill: 'none', stroke: 'currentColor', viewBox: '0 0 24 24' }, [
+  h('path', { 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-width': '2', d: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z' })
+]);
+
+const RevenueIcon = () => h('svg', { class: 'w-7 h-7', fill: 'none', stroke: 'currentColor', viewBox: '0 0 24 24' }, [
+  h('path', { 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-width': '2', d: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z' })
+]);
+
+// Methods
 async function loadOrders() {
-  if (!selectedAssistantId.value) return;
-  
+  if (!selectedAssistantId.value) {
+    orders.value = [];
+    return;
+  }
+
   loading.value = true;
   error.value = null;
 
   try {
-    const response = await ordersApi.getOrders(selectedAssistantId.value, {
-      status: filters.value.status as OrderStatusType | undefined,
-      deliveryType: filters.value.deliveryType as any,
-      page: pagination.value.page,
-      limit: pagination.value.limit
-    });
+    const response = await ordersApi.getOrders(
+      selectedAssistantId.value,
+      {
+        status: filters.value.status as any,
+        deliveryType: filters.value.deliveryType as any
+      }
+    );
 
     if (response.success && response.data) {
       orders.value = response.data.orders;
-      pagination.value = response.data.pagination;
     }
   } catch (err: any) {
     error.value = err.message || 'Erreur lors du chargement des commandes';
@@ -375,40 +303,42 @@ async function loadOrders() {
 
 async function loadStats() {
   if (!selectedAssistantId.value) return;
-
+  
   try {
     const response = await ordersApi.getOrderStats(selectedAssistantId.value);
     if (response.success && response.data) {
-      stats.value = response.data;
+      stats.value = response.data as any;
     }
   } catch (err) {
-    console.error('Erreur chargement stats:', err);
+    console.error('Error loading stats:', err);
   }
 }
 
-async function updateStatus(orderId: string, status: OrderStatusType) {
+async function loadAssistants() {
   try {
-    const response = await ordersApi.updateOrderStatus(orderId, status);
-    if (response.success) {
-      await loadOrders();
-      await loadStats();
+    const response = await assistantsApi.getAssistants();
+    if (response.success && response.data) {
+      assistants.value = response.data.assistants;
+      if (assistants.value.length > 0) {
+        selectedAssistantId.value = assistants.value[0]._id;
+      }
     }
-  } catch (err: any) {
-    alert('Erreur: ' + err.message);
+  } catch (err) {
+    console.error('Error loading assistants:', err);
   }
 }
 
-function viewOrder(order: Order) {
-  router.push(`/orders/${order._id}`);
-}
-
-function startDelivery(order: Order) {
-  router.push(`/orders/${order._id}/delivery`);
-}
-
-function changePage(page: number) {
-  pagination.value.page = page;
-  loadOrders();
+function getStatusColor(status: string): string {
+  const colors: Record<string, string> = {
+    pending: 'bg-yellow-100 text-yellow-800',
+    confirmed: 'bg-blue-100 text-blue-800',
+    preparing: 'bg-purple-100 text-purple-800',
+    ready: 'bg-indigo-100 text-indigo-800',
+    delivering: 'bg-orange-100 text-orange-800',
+    delivered: 'bg-green-100 text-green-800',
+    cancelled: 'bg-red-100 text-red-800'
+  };
+  return colors[status] || 'bg-gray-100 text-gray-800';
 }
 
 function getStatusLabel(status: string): string {
@@ -424,33 +354,36 @@ function getStatusLabel(status: string): string {
   return labels[status] || status;
 }
 
-function getStatusColor(status: string): string {
-  const colors: Record<string, string> = {
-    pending: 'bg-yellow-100 text-yellow-800',
-    confirmed: 'bg-blue-100 text-blue-800',
-    preparing: 'bg-orange-100 text-orange-800',
-    ready: 'bg-cyan-100 text-cyan-800',
-    delivering: 'bg-purple-100 text-purple-800',
-    delivered: 'bg-green-100 text-green-800',
-    cancelled: 'bg-red-100 text-red-800'
-  };
-  return colors[status] || 'bg-gray-100 text-gray-800';
-}
-
-async function copyDeliveryLink(trackingToken: string) {
-  const deliveryUrl = `${window.location.origin}/delivery/${trackingToken}`;
+async function updateOrderStatus(order: Order) {
+  const statusOrder = ['pending', 'confirmed', 'preparing', 'ready', 'delivering', 'delivered'];
+  const currentIndex = statusOrder.indexOf(order.status);
   
-  try {
-    await navigator.clipboard.writeText(deliveryUrl);
-    alert(`Lien livreur copié !\n\n${deliveryUrl}\n\nTransmettez ce lien à votre livreur.`);
-  } catch (err) {
-    // Fallback si clipboard API non disponible
-    prompt('Lien livreur (Ctrl+C pour copier):', deliveryUrl);
+  if (currentIndex < statusOrder.length - 1) {
+    const nextStatus = statusOrder[currentIndex + 1];
+    
+    try {
+      const response = await ordersApi.updateOrderStatus(order._id, nextStatus as any);
+      if (response.success) {
+        await loadOrders();
+        await loadStats();
+      }
+    } catch (err) {
+      console.error('Error updating order status:', err);
+    }
   }
 }
 
-onMounted(() => {
-  loadAssistants();
+function viewOrderDetails(order: Order) {
+  // Navigation vers détails de la commande (à implémenter)
+  console.log('View order:', order);
+}
+
+// Lifecycle
+onMounted(async () => {
+  await loadAssistants();
+  await Promise.all([
+    loadOrders(),
+    loadStats()
+  ]);
 });
 </script>
-

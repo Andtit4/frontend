@@ -13,6 +13,22 @@ export enum AssistantDomain {
 }
 
 /**
+ * Langues supportées
+ */
+export enum SupportedLanguage {
+  FRENCH = 'fr',
+  ENGLISH = 'en',
+}
+
+/**
+ * Question rapide avec réponse
+ */
+export interface QuickQuestion {
+  question: string;
+  answer: string;
+}
+
+/**
  * Configuration de l'assistant
  */
 export interface AssistantConfig {
@@ -24,6 +40,9 @@ export interface AssistantConfig {
   avatarUrl?: string;
   placeholderText?: string;
   knowledgeBase: string[];
+  supportedLanguages?: SupportedLanguage[];
+  quickQuestions?: QuickQuestion[];
+  structuredData?: any;
 }
 
 /**
@@ -155,6 +174,20 @@ export const assistantsApi = {
   async deleteProfileImage(id: string): Promise<ApiResponse<{ assistant: Assistant }>> {
     return apiClient.delete<{ assistant: Assistant }>(
       `/assistants/${id}/profile-image`
+    );
+  },
+
+  /**
+   * Traduire les questions rapides
+   */
+  async translateQuestions(
+    id: string,
+    questions: QuickQuestion[],
+    targetLanguage: 'fr' | 'en'
+  ): Promise<ApiResponse<{ questions: QuickQuestion[] }>> {
+    return apiClient.post<{ questions: QuickQuestion[] }>(
+      `/assistants/${id}/translate-questions`,
+      { questions, targetLanguage }
     );
   },
 };
