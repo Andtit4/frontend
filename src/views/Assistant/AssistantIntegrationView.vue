@@ -1,217 +1,291 @@
 <template>
-  <div class="min-h-screen bg-gray-50 py-8">
-    <div class="max-w-5xl mx-auto px-4">
-      <!-- Header -->
-      <div class="mb-8">
-        <button
-          @click="$router.back()"
-          class="text-blue-600 hover:text-blue-700 flex items-center gap-2 mb-4"
-        >
-          ← Retour
-        </button>
-        <h1 class="text-3xl font-bold text-gray-900">Intégration de l'assistant</h1>
-        <p class="text-gray-600 mt-2">{{ assistant?.name || 'Chargement...' }}</p>
-      </div>
-
+  <ModernLayout
+    page-title="Intégration de l'assistant"
+    :page-subtitle="assistant?.name || 'Chargement...'"
+    show-back-button
+  >
+    <div class="space-y-8">
       <!-- Loading State -->
-      <div v-if="loading" class="flex justify-center items-center py-12">
-        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      <div v-if="loading" class="text-center py-20">
+        <div class="inline-block animate-spin rounded-full h-16 w-16 border-4 border-gray-200 border-t-[#9c1ffb]"></div>
+        <p class="text-gray-600 mt-6 font-medium text-lg">Chargement...</p>
       </div>
 
       <!-- Error State -->
-      <div v-else-if="error" class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
-        {{ error }}
+      <div v-else-if="error" class="bg-red-50 border-2 border-red-200 rounded-2xl p-6">
+        <div class="flex items-center gap-4">
+          <div class="w-12 h-12 bg-red-100 rounded-xl flex items-center justify-center">
+            <svg class="w-6 h-6 text-red-600" fill="currentColor" viewBox="0 0 20 20">
+              <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
+            </svg>
+          </div>
+          <p class="text-red-900 font-bold">{{ error }}</p>
+        </div>
       </div>
 
       <!-- Integration Content -->
-      <div v-else-if="assistant" class="space-y-6">
-        <!-- Status Badge -->
-        <div class="bg-white rounded-lg shadow-sm p-6">
-          <div class="flex items-center justify-between">
-            <div>
-              <h2 class="text-xl font-semibold text-gray-900">Statut de publication</h2>
-              <p class="text-gray-600 mt-1">L'assistant doit être publié pour l'intégrer</p>
-            </div>
-            <div>
-              <span
-                v-if="assistant.isPublished"
-                class="inline-flex items-center px-4 py-2 bg-green-100 text-green-800 rounded-full font-medium"
-              >
-                Publié
-              </span>
-              <span
-                v-else
-                class="inline-flex items-center px-4 py-2 bg-yellow-100 text-yellow-800 rounded-full font-medium"
-              >
-                ⚠ Non publié
-              </span>
+      <div v-else-if="assistant" class="space-y-8">
+        <!-- Status Card -->
+        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
+          <div :class="assistant.isPublished ? 'bg-gradient-to-r from-green-500 to-emerald-600' : 'bg-gradient-to-r from-yellow-500 to-orange-600'" class="p-8">
+            <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+              <div>
+                <h2 class="text-3xl font-bold text-white mb-2">
+                  {{ assistant.isPublished ? '✅ Assistant publié' : '⚠️ Assistant non publié' }}
+                </h2>
+                <p class="text-white/90">
+                  {{ assistant.isPublished ? 'Votre assistant est prêt à être intégré' : 'Publiez votre assistant pour obtenir le code d\'intégration' }}
+                </p>
+              </div>
+              <div>
+                <span
+                  v-if="assistant.isPublished"
+                  class="inline-flex items-center px-6 py-3 bg-white text-green-600 rounded-xl font-bold shadow-lg text-lg"
+                >
+                  🟢 Publié
+                </span>
+                <button
+                  v-else
+                  @click="publishAssistant"
+                  :disabled="publishing"
+                  class="bg-white hover:bg-gray-100 text-orange-600 font-bold px-8 py-4 rounded-xl transition disabled:opacity-50 shadow-lg hover:scale-105"
+                >
+                  {{ publishing ? '⏳ Publication...' : '🚀 Publier maintenant' }}
+                </button>
+              </div>
             </div>
           </div>
-
-          <div v-if="!assistant.isPublished" class="mt-4">
-            <p class="text-sm text-gray-600 mb-3">
-              Publiez votre assistant pour obtenir le code d'intégration
-            </p>
-            <button
-              @click="publishAssistant"
-              :disabled="publishing"
-              class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition disabled:opacity-50"
-            >
-              {{ publishing ? 'Publication...' : 'Publier maintenant' }}
-            </button>
-          </div>
-
         </div>
 
-        <div v-if="assistant.isPublished" class="space-y-6">
+        <div v-if="assistant.isPublished" class="space-y-8">
           <!-- Lien Direct Section - LE PLUS SIMPLE -->
-          <div class="bg-gradient-to-r from-green-500 to-emerald-600 rounded-lg shadow-lg p-6 text-white">
-            <h2 class="text-2xl font-semibold mb-2">Méthode Recommandée : Lien Direct</h2>
-            <p class="mb-4 opacity-90">
-              Partagez ce lien pour que vos visiteurs discutent avec votre assistant, sans rien installer !
-            </p>
-            
-            <div class="flex items-center gap-3 bg-white/20 backdrop-blur p-4 rounded-lg border border-white/30">
-              <code class="flex-1 text-sm font-mono text-white font-semibold break-all">
-                {{ directLink }}
-              </code>
-              <button
-                @click="copyDirectLink"
-                class="bg-white text-green-600 px-4 py-2 rounded-lg transition text-sm font-medium hover:bg-green-50 flex-shrink-0"
-              >
-                {{ directLinkCopied ? 'Copié' : 'Copier' }}
-              </button>
-            </div>
+          <div class="bg-gradient-to-br from-green-500 via-emerald-600 to-teal-600 rounded-2xl shadow-2xl p-8 text-white overflow-hidden relative">
+            <div class="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl"></div>
+            <div class="relative z-10">
+              <div class="flex items-center gap-4 mb-6">
+                <div class="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur">
+                  <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path>
+                  </svg>
+                </div>
+                <div>
+                  <h2 class="text-3xl font-bold mb-1">🌟 Méthode Recommandée : Lien Direct</h2>
+                  <p class="text-white/90 text-lg">
+                    Partagez ce lien pour que vos visiteurs discutent avec votre assistant !
+                  </p>
+                </div>
+              </div>
+              
+              <div class="bg-white/25 backdrop-blur-xl p-6 rounded-2xl border-2 border-white/40 shadow-2xl">
+                <code class="block text-base font-mono text-white font-bold break-all mb-4">
+                  {{ directLink }}
+                </code>
+                <button
+                  @click="copyDirectLink"
+                  class="w-full bg-white text-green-600 px-6 py-4 rounded-xl transition text-lg font-bold hover:bg-green-50 shadow-xl hover:scale-105"
+                >
+                  {{ directLinkCopied ? '✅ Copié !' : '📋 Copier le lien' }}
+                </button>
+              </div>
 
-            <div class="mt-4 flex gap-3">
-              <a
-                :href="directLink"
-                target="_blank"
-                class="bg-white text-green-600 px-6 py-3 rounded-lg font-semibold hover:bg-green-50 transition inline-flex items-center gap-2"
-              >
-                Ouvrir le lien
-              </a>
-              <button
-                @click="testInDashboard"
-                class="bg-white/20 backdrop-blur text-white px-6 py-3 rounded-lg font-semibold hover:bg-white/30 transition border border-white/30"
-              >
-                🧪 Tester dans le dashboard
-              </button>
-            </div>
+              <div class="mt-6 flex flex-col md:flex-row gap-4">
+                <a
+                  :href="directLink"
+                  target="_blank"
+                  class="flex-1 bg-white text-green-600 px-8 py-4 rounded-xl font-bold hover:bg-green-50 transition inline-flex items-center justify-center gap-3 shadow-xl hover:scale-105 text-lg"
+                >
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+                  </svg>
+                  Ouvrir le lien
+                </a>
+                <button
+                  @click="testInDashboard"
+                  class="flex-1 bg-white/20 backdrop-blur-xl text-white px-8 py-4 rounded-xl font-bold hover:bg-white/30 transition border-2 border-white/40 shadow-xl hover:scale-105 text-lg"
+                >
+                  🧪 Tester dans le dashboard
+                </button>
+              </div>
 
-            <div class="mt-4 bg-white/10 backdrop-blur border border-white/20 rounded-lg p-3">
-              <p class="text-sm opacity-90">
-                💡 <strong>Utilisations :</strong> 
-                Ajoutez ce lien dans vos emails, réseaux sociaux, QR codes, ou créez un bouton "Chat avec nous" sur votre site qui ouvre ce lien.
-              </p>
+              <div class="mt-6 bg-white/15 backdrop-blur-xl border-2 border-white/30 rounded-2xl p-6">
+                <h4 class="text-xl font-bold mb-3 flex items-center gap-2">
+                  <span>💡</span>
+                  <span>Utilisations recommandées</span>
+                </h4>
+                <ul class="space-y-2 text-white/90">
+                  <li class="flex items-start gap-2">
+                    <span>✉️</span>
+                    <span>Ajoutez dans vos emails et newsletters</span>
+                  </li>
+                  <li class="flex items-start gap-2">
+                    <span>📱</span>
+                    <span>Partagez sur les réseaux sociaux</span>
+                  </li>
+                  <li class="flex items-start gap-2">
+                    <span>📱</span>
+                    <span>Créez un QR code pour vos supports physiques</span>
+                  </li>
+                  <li class="flex items-start gap-2">
+                    <span>🔘</span>
+                    <span>Bouton "Chat avec nous" qui ouvre ce lien</span>
+                  </li>
+                </ul>
+              </div>
             </div>
           </div>
 
           <!-- API Key Section -->
-          <div class="bg-white rounded-lg shadow-sm p-6">
-            <h2 class="text-xl font-semibold text-gray-900 mb-4">🔑 API Key</h2>
-            <p class="text-gray-600 mb-4">
-              Clé API pour authentifier les requêtes du widget
-            </p>
-            
-            <div class="flex items-center gap-3 bg-gray-50 p-4 rounded-lg border border-gray-200">
-              <code class="flex-1 text-sm font-mono text-gray-800">
-                {{ apiKey || 'Chargement...' }}
-              </code>
-              <button
-                @click="copyApiKey"
-                class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition text-sm font-medium"
-              >
-                {{ apiKeyCopied ? 'Copié' : 'Copier' }}
-              </button>
-            </div>
-
-            <div class="mt-4 bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-              <p class="text-sm text-yellow-800">
-                <strong>Important :</strong> Gardez cette clé confidentielle. Ne la partagez pas publiquement.
+          <div class="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
+            <div class="bg-gradient-to-r from-[#9c1ffb] to-purple-600 p-6">
+              <h2 class="text-2xl font-bold text-white flex items-center gap-3">
+                <span class="text-3xl">🔑</span>
+                <span>Clé API</span>
+              </h2>
+              <p class="text-purple-100 mt-2">
+                Authentifiez les requêtes de votre widget
               </p>
+            </div>
+            <div class="p-8">
+              <div class="bg-gradient-to-br from-purple-50 to-pink-50 p-6 rounded-2xl border-2 border-purple-200 mb-6">
+                <code class="block text-base font-mono text-gray-900 break-all font-bold mb-4">
+                  {{ apiKey || 'Chargement...' }}
+                </code>
+                <button
+                  @click="copyApiKey"
+                  class="w-full bg-gradient-to-r from-[#9c1ffb] to-purple-600 hover:from-[#8a1ae0] hover:to-purple-700 text-white px-6 py-4 rounded-xl transition text-lg font-bold shadow-lg hover:scale-105"
+                >
+                  {{ apiKeyCopied ? '✅ Copié !' : '📋 Copier la clé API' }}
+                </button>
+              </div>
+
+              <div class="bg-gradient-to-br from-yellow-50 to-orange-50 border-2 border-yellow-300 rounded-2xl p-6">
+                <div class="flex items-start gap-4">
+                  <div class="w-12 h-12 bg-yellow-500 rounded-xl flex items-center justify-center flex-shrink-0">
+                    <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 20 20">
+                      <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path>
+                    </svg>
+                  </div>
+                  <div>
+                    <p class="text-base font-bold text-yellow-900 mb-2">⚠️ Important - Sécurité</p>
+                    <p class="text-sm text-yellow-800">
+                      Gardez cette clé <strong>confidentielle</strong>. Ne la partagez jamais publiquement ou dans votre code front-end visible.
+                    </p>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
           <!-- Widget Embed Code Section -->
-          <div class="bg-white rounded-lg shadow-sm p-6">
-            <h2 class="text-xl font-semibold text-gray-900 mb-4">📝 Code d'intégration Widget</h2>
-            <p class="text-gray-600 mb-4">
-              Copiez ce code et collez-le avant la balise <code class="bg-gray-100 px-2 py-1 rounded">&lt;/body&gt;</code> de votre site web
-            </p>
-            
-            <div class="relative bg-gray-900 rounded-lg overflow-hidden">
-              <div class="absolute top-3 right-3 z-10">
-                <button
-                  @click="copyEmbedCode"
-                  class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded text-sm font-medium transition"
-                >
-                  {{ embedCopied ? 'Copié' : 'Copier' }}
-                </button>
+          <div class="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
+            <div class="bg-gradient-to-r from-blue-500 to-cyan-600 p-6">
+              <h2 class="text-2xl font-bold text-white flex items-center gap-3">
+                <span class="text-3xl">📝</span>
+                <span>Code d'intégration Widget</span>
+              </h2>
+              <p class="text-blue-100 mt-2">
+                Intégrez le chatbot sur votre site web en quelques secondes
+              </p>
+            </div>
+            <div class="p-8">
+              <div class="mb-6 bg-gradient-to-br from-blue-50 to-cyan-50 border-2 border-blue-200 rounded-2xl p-6">
+                <h4 class="text-lg font-bold text-gray-900 mb-3 flex items-center gap-2">
+                  <span>📍</span>
+                  <span>Où placer le code ?</span>
+                </h4>
+                <p class="text-gray-700 mb-3">
+                  Copiez le code ci-dessous et collez-le juste avant la balise de fermeture 
+                  <code class="bg-white px-3 py-1 rounded-lg font-mono text-red-600 border-2 border-red-200">&lt;/body&gt;</code> 
+                  de votre site web.
+                </p>
               </div>
-              <pre class="p-6 overflow-x-auto text-sm text-gray-100"><code>{{ embedCode || 'Chargement...' }}</code></pre>
+              
+              <div class="relative bg-gray-900 rounded-2xl overflow-hidden shadow-2xl border-4 border-gray-700">
+                <div class="absolute top-4 right-4 z-10">
+                  <button
+                    @click="copyEmbedCode"
+                    class="bg-gradient-to-r from-[#9c1ffb] to-purple-600 hover:from-[#8a1ae0] hover:to-purple-700 text-white px-6 py-3 rounded-xl text-base font-bold transition shadow-lg hover:scale-105"
+                  >
+                    {{ embedCopied ? '✅ Copié !' : '📋 Copier le code' }}
+                  </button>
+                </div>
+                <pre class="p-8 overflow-x-auto text-base text-gray-100 font-mono"><code>{{ embedCode || 'Chargement...' }}</code></pre>
+              </div>
             </div>
           </div>
 
           <!-- API REST Documentation -->
-          <div class="bg-white rounded-lg shadow-sm p-6">
-            <h2 class="text-xl font-semibold text-gray-900 mb-4">🔌 Intégration API REST</h2>
-            <p class="text-gray-600 mb-4">
-              Utilisez ces endpoints pour créer votre propre interface de chat
-            </p>
-
-            <div class="space-y-4">
+          <div class="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
+            <div class="bg-gradient-to-r from-purple-500 to-pink-600 p-6">
+              <h2 class="text-2xl font-bold text-white flex items-center gap-3">
+                <span class="text-3xl">🔌</span>
+                <span>API REST - Intégration avancée</span>
+              </h2>
+              <p class="text-purple-100 mt-2">
+                Créez votre propre interface de chat personnalisée
+              </p>
+            </div>
+            <div class="p-8 space-y-6">
               <!-- Base URL -->
               <div>
-                <h3 class="text-sm font-semibold text-gray-700 mb-2">URL de base</h3>
-                <code class="block bg-gray-50 p-3 rounded border border-gray-200 text-sm">
+                <h3 class="text-lg font-bold text-gray-900 mb-3 flex items-center gap-2">
+                  <span>🌐</span>
+                  <span>URL de base</span>
+                </h3>
+                <code class="block bg-gradient-to-br from-gray-50 to-purple-50 p-5 rounded-2xl border-2 border-purple-200 text-base font-mono text-gray-900 font-bold">
                   {{ apiBaseUrl }}/api/v1/widget
                 </code>
               </div>
 
               <!-- Headers Required -->
               <div>
-                <h3 class="text-sm font-semibold text-gray-700 mb-2">Header requis</h3>
-                <code class="block bg-gray-50 p-3 rounded border border-gray-200 text-sm">
+                <h3 class="text-lg font-bold text-gray-900 mb-3 flex items-center gap-2">
+                  <span>🔐</span>
+                  <span>Header d'authentification</span>
+                </h3>
+                <code class="block bg-gradient-to-br from-gray-50 to-blue-50 p-5 rounded-2xl border-2 border-blue-200 text-base font-mono text-gray-900 font-bold">
                   x-api-key: {{ apiKey || 'VOTRE_API_KEY' }}
                 </code>
               </div>
 
               <!-- Endpoints -->
               <div>
-                <h3 class="text-sm font-semibold text-gray-700 mb-3">Endpoints disponibles</h3>
-                <div class="space-y-3">
-                  <div class="border border-gray-200 rounded-lg p-4">
-                    <div class="flex items-center gap-2 mb-2">
-                      <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-bold">POST</span>
-                      <code class="text-sm font-mono">/init</code>
+                <h3 class="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
+                  <span>📡</span>
+                  <span>Endpoints disponibles</span>
+                </h3>
+                <div class="space-y-4">
+                  <div class="group bg-gradient-to-br from-blue-50 to-cyan-50 border-2 border-blue-200 rounded-2xl p-6 hover:shadow-xl transition">
+                    <div class="flex items-center gap-3 mb-3">
+                      <span class="bg-gradient-to-r from-blue-500 to-cyan-600 text-white px-4 py-2 rounded-xl text-sm font-bold shadow-md">POST</span>
+                      <code class="text-lg font-mono font-bold text-gray-900">/init</code>
                     </div>
-                    <p class="text-sm text-gray-600">Initialiser une conversation</p>
+                    <p class="text-base text-gray-700 font-medium">Initialiser une nouvelle conversation</p>
                   </div>
 
-                  <div class="border border-gray-200 rounded-lg p-4">
-                    <div class="flex items-center gap-2 mb-2">
-                      <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-bold">POST</span>
-                      <code class="text-sm font-mono">/message</code>
+                  <div class="group bg-gradient-to-br from-blue-50 to-cyan-50 border-2 border-blue-200 rounded-2xl p-6 hover:shadow-xl transition">
+                    <div class="flex items-center gap-3 mb-3">
+                      <span class="bg-gradient-to-r from-blue-500 to-cyan-600 text-white px-4 py-2 rounded-xl text-sm font-bold shadow-md">POST</span>
+                      <code class="text-lg font-mono font-bold text-gray-900">/message</code>
                     </div>
-                    <p class="text-sm text-gray-600">Envoyer un message</p>
-                    <pre class="text-xs bg-gray-50 p-2 rounded mt-2 text-gray-700">{ "conversationId": "...", "message": "Bonjour" }</pre>
+                    <p class="text-base text-gray-700 font-medium mb-3">Envoyer un message</p>
+                    <pre class="text-sm bg-white p-4 rounded-xl border-2 border-blue-200 text-gray-800 font-mono">{ "conversationId": "...", "message": "Bonjour" }</pre>
                   </div>
 
-                  <div class="border border-gray-200 rounded-lg p-4">
-                    <div class="flex items-center gap-2 mb-2">
-                      <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-bold">POST</span>
-                      <code class="text-sm font-mono">/message/stream</code>
+                  <div class="group bg-gradient-to-br from-purple-50 to-pink-50 border-2 border-purple-200 rounded-2xl p-6 hover:shadow-xl transition">
+                    <div class="flex items-center gap-3 mb-3">
+                      <span class="bg-gradient-to-r from-purple-500 to-pink-600 text-white px-4 py-2 rounded-xl text-sm font-bold shadow-md">POST</span>
+                      <code class="text-lg font-mono font-bold text-gray-900">/message/stream</code>
                     </div>
-                    <p class="text-sm text-gray-600">Envoyer un message avec streaming (SSE)</p>
+                    <p class="text-base text-gray-700 font-medium">Streaming temps réel (SSE)</p>
                   </div>
 
-                  <div class="border border-gray-200 rounded-lg p-4">
-                    <div class="flex items-center gap-2 mb-2">
-                      <span class="bg-green-100 text-green-800 px-2 py-1 rounded text-xs font-bold">GET</span>
-                      <code class="text-sm font-mono">/config</code>
+                  <div class="group bg-gradient-to-br from-green-50 to-emerald-50 border-2 border-green-200 rounded-2xl p-6 hover:shadow-xl transition">
+                    <div class="flex items-center gap-3 mb-3">
+                      <span class="bg-gradient-to-r from-green-500 to-emerald-600 text-white px-4 py-2 rounded-xl text-sm font-bold shadow-md">GET</span>
+                      <code class="text-lg font-mono font-bold text-gray-900">/config</code>
                     </div>
-                    <p class="text-sm text-gray-600">Récupérer la configuration de l'assistant</p>
+                    <p class="text-base text-gray-700 font-medium">Configuration de l'assistant</p>
                   </div>
                 </div>
               </div>
@@ -219,33 +293,53 @@
           </div>
 
           <!-- Test Integration -->
-          <div class="bg-white rounded-lg shadow-sm p-6">
-            <h2 class="text-xl font-semibold text-gray-900 mb-4">🧪 Tester l'intégration</h2>
-            <p class="text-gray-600 mb-4">
-              Créez un fichier HTML simple pour tester votre widget
-            </p>
-            
-            <div class="bg-gray-900 rounded-lg overflow-hidden">
-              <pre class="p-6 overflow-x-auto text-sm text-gray-100"><code>&lt;!DOCTYPE html&gt;
+          <div class="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
+            <div class="bg-gradient-to-r from-orange-500 to-red-600 p-6">
+              <h2 class="text-2xl font-bold text-white flex items-center gap-3">
+                <span class="text-3xl">🧪</span>
+                <span>Test rapide de l'intégration</span>
+              </h2>
+              <p class="text-orange-100 mt-2">
+                Fichier HTML de test prêt à l'emploi
+              </p>
+            </div>
+            <div class="p-8">
+              <div class="mb-6 bg-gradient-to-br from-orange-50 to-red-50 border-2 border-orange-200 rounded-2xl p-6">
+                <h4 class="text-lg font-bold text-gray-900 mb-3 flex items-center gap-2">
+                  <span>💻</span>
+                  <span>Comment tester ?</span>
+                </h4>
+                <ol class="text-gray-700 space-y-2 list-decimal list-inside">
+                  <li>Copiez le code HTML ci-dessous</li>
+                  <li>Créez un fichier <code class="bg-white px-3 py-1 rounded-lg font-mono text-sm border-2 border-orange-200">test.html</code></li>
+                  <li>Collez le code et ouvrez le fichier dans votre navigateur</li>
+                  <li>Le chatbot apparaîtra en bas à droite ! 🎉</li>
+                </ol>
+              </div>
+              
+              <div class="bg-gray-900 rounded-2xl overflow-hidden shadow-2xl border-4 border-gray-700">
+                <pre class="p-8 overflow-x-auto text-base text-gray-100 font-mono"><code>&lt;!DOCTYPE html&gt;
 &lt;html lang="fr"&gt;
 &lt;head&gt;
   &lt;meta charset="UTF-8"&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;
   &lt;title&gt;Test AI Assistant&lt;/title&gt;
 &lt;/head&gt;
 &lt;body&gt;
-  &lt;h1&gt;Ma Page de Test&lt;/h1&gt;
-  &lt;p&gt;Le widget apparaîtra en bas à droite&lt;/p&gt;
+  &lt;h1 style="text-align: center; margin-top: 50px;"&gt;🎉 Ma Page de Test&lt;/h1&gt;
+  &lt;p style="text-align: center; color: #666;"&gt;Le widget apparaîtra en bas à droite&lt;/p&gt;
 
   &lt;!-- Votre code d'intégration ici --&gt;
 {{ embedCode }}
 &lt;/body&gt;
 &lt;/html&gt;</code></pre>
+              </div>
             </div>
           </div>
         </div>
       </div>
     </div>
-  </div>
+  </ModernLayout>
 </template>
 
 <script setup lang="ts">
@@ -253,6 +347,7 @@ import { ref, onMounted, computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { apiClient } from '@/api/client';
 import { API_CONFIG } from '@/config/api';
+import ModernLayout from '@/components/layout/ModernLayout.vue';
 
 const route = useRoute();
 const assistantId = route.params.id as string;

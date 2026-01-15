@@ -26,6 +26,17 @@ export const documentsApi = {
   },
 
   /**
+   * Upload un fichier Excel pour la base de connaissances
+   */
+  async uploadExcelDocument(assistantId: string, file: File): Promise<ApiResponse<{ document: EducationDocument }>> {
+    const formData = new FormData();
+    formData.append('excel', file);
+    formData.append('assistantId', assistantId);
+
+    return apiClient.post('/documents/upload-excel', formData);
+  },
+
+  /**
    * Récupérer tous les documents d'un assistant
    */
   async getDocuments(assistantId: string): Promise<ApiResponse<{ documents: EducationDocument[] }>> {

@@ -81,6 +81,25 @@ export const productsApi = {
    */
   async deleteProduct(productId: string): Promise<ApiResponse<null>> {
     return apiClient.delete(`/products/${productId}`);
+  },
+
+  /**
+   * Importer des produits depuis un fichier Excel
+   */
+  async importFromExcel(assistantId: string, file: File): Promise<ApiResponse<{
+    imported: number;
+    total: number;
+    errors?: Array<{
+      row: number;
+      productName: string;
+      error: string;
+    }>;
+    products: Product[];
+  }>> {
+    const formData = new FormData();
+    formData.append('excel', file);
+
+    return apiClient.post(`/products/${assistantId}/import-excel`, formData);
   }
 };
 

@@ -27,10 +27,15 @@
   const API_KEY = config.apiKey;
   const WIDGET_CONFIG = config.config || {};
 
+  // Variables globales
   let conversationId = null;
   let isOpen = false;
   let isInitialized = false;
+  let selectedLanguage = null;
+  let quickQuestions = WIDGET_CONFIG.quickQuestions || [];
+  let supportedLanguages = WIDGET_CONFIG.supportedLanguages || ['fr', 'en'];
 
+  // Styles CSS du widget
   const styles = `
     .ai-assistant-widget {
       position: fixed;
@@ -163,6 +168,115 @@
       color: white;
     }
 
+    .ai-assistant-language-selection {
+      padding: 16px;
+      text-align: center;
+    }
+
+    .ai-assistant-language-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #1f2937;
+      margin-bottom: 12px;
+    }
+
+    .ai-assistant-language-buttons {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+    }
+
+    .ai-assistant-language-btn {
+      padding: 12px 24px;
+      border: 2px solid ${WIDGET_CONFIG.primaryColor || '#3B82F6'};
+      background: white;
+      color: ${WIDGET_CONFIG.primaryColor || '#3B82F6'};
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ai-assistant-language-btn:hover {
+      background: ${WIDGET_CONFIG.primaryColor || '#3B82F6'};
+      color: white;
+    }
+
+    .ai-assistant-quick-questions {
+      padding: 12px 16px;
+      border-bottom: 1px solid #e5e7eb;
+      background: white;
+    }
+
+    .ai-assistant-quick-questions-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .ai-assistant-quick-questions-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #6b7280;
+      text-transform: uppercase;
+    }
+
+    .ai-assistant-quick-questions-close {
+      background: none;
+      border: none;
+      color: #9ca3af;
+      cursor: pointer;
+      padding: 4px;
+      display: flex;
+      align-items: center;
+      font-size: 12px;
+      transition: color 0.2s;
+    }
+
+    .ai-assistant-quick-questions-close:hover {
+      color: #ef4444;
+    }
+
+    .ai-assistant-quick-questions-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .ai-assistant-quick-question-btn {
+      text-align: left;
+      padding: 10px 12px;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      color: #1f2937;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+      hyphens: auto;
+    }
+
+    .ai-assistant-quick-question-btn:hover {
+      background: #eff6ff;
+      border-color: ${WIDGET_CONFIG.primaryColor || '#3B82F6'};
+      color: ${WIDGET_CONFIG.primaryColor || '#3B82F6'};
+      transform: translateY(-1px);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    @media (max-width: 400px) {
+      .ai-assistant-quick-questions-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
     .ai-assistant-input-container {
       border-top: 1px solid #e5e7eb;
       padding: 16px;
@@ -183,6 +297,42 @@
 
     .ai-assistant-input:focus {
       border-color: ${WIDGET_CONFIG.primaryColor || '#3B82F6'};
+    }
+
+    .ai-assistant-voice-btn {
+      background: white;
+      border: 1px solid #e5e7eb;
+      color: #6b7280;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .ai-assistant-voice-btn:hover:not(:disabled) {
+      border-color: ${WIDGET_CONFIG.primaryColor || '#3B82F6'};
+      color: ${WIDGET_CONFIG.primaryColor || '#3B82F6'};
+    }
+
+    .ai-assistant-voice-btn.recording {
+      background: #ef4444;
+      border-color: #ef4444;
+      color: white;
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+
+    .ai-assistant-voice-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
     }
 
     .ai-assistant-send {
@@ -208,6 +358,13 @@
       cursor: not-allowed;
     }
 
+    .ai-assistant-message-content img {
+      max-width: 100%;
+      border-radius: 8px;
+      margin: 8px 0;
+      display: block;
+    }
+
     .ai-assistant-loader {
       display: inline-block;
       width: 12px;
@@ -230,10 +387,12 @@
     }
   `;
 
+  // Injecter les styles
   const styleSheet = document.createElement('style');
   styleSheet.textContent = styles;
   document.head.appendChild(styleSheet);
 
+  // HTML du widget
   const widgetHTML = `
     <div class="ai-assistant-widget">
       <button class="ai-assistant-button" id="ai-assistant-toggle">
@@ -252,6 +411,27 @@
           </button>
         </div>
 
+        <div id="ai-assistant-language-container" class="ai-assistant-language-selection" style="display: none;">
+          <div class="ai-assistant-language-title">Choisissez votre langue / Choose your language</div>
+          <div class="ai-assistant-language-buttons" id="ai-assistant-language-buttons">
+            <!-- Boutons de langues injectés ici -->
+          </div>
+        </div>
+
+        <div id="ai-assistant-quick-questions-container" class="ai-assistant-quick-questions" style="display: none;">
+          <div class="ai-assistant-quick-questions-header">
+            <div class="ai-assistant-quick-questions-title">Questions rapides</div>
+            <button class="ai-assistant-quick-questions-close" id="ai-assistant-close-questions">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+              </svg>
+            </button>
+          </div>
+          <div class="ai-assistant-quick-questions-grid" id="ai-assistant-quick-questions">
+            <!-- Questions rapides injectées ici -->
+          </div>
+        </div>
+
         <div class="ai-assistant-messages" id="ai-assistant-messages">
           <!-- Messages ici -->
         </div>
@@ -263,6 +443,12 @@
             id="ai-assistant-input"
             placeholder="${WIDGET_CONFIG.placeholderText || 'Tapez votre message...'}"
           />
+          <button class="ai-assistant-voice-btn" id="ai-assistant-voice" title="Message vocal">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/>
+              <path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/>
+            </svg>
+          </button>
           <button class="ai-assistant-send" id="ai-assistant-send">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
               <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
@@ -273,17 +459,31 @@
     </div>
   `;
 
+  // Injecter le widget dans le DOM
   const container = document.createElement('div');
   container.innerHTML = widgetHTML;
   document.body.appendChild(container.firstElementChild);
 
+  // Récupérer les éléments
   const toggleButton = document.getElementById('ai-assistant-toggle');
   const chatContainer = document.getElementById('ai-assistant-chat');
   const closeButton = document.getElementById('ai-assistant-close');
   const messagesContainer = document.getElementById('ai-assistant-messages');
   const inputField = document.getElementById('ai-assistant-input');
   const sendButton = document.getElementById('ai-assistant-send');
+  const voiceButton = document.getElementById('ai-assistant-voice');
+  const languageContainer = document.getElementById('ai-assistant-language-container');
+  const languageButtonsContainer = document.getElementById('ai-assistant-language-buttons');
+  const quickQuestionsContainer = document.getElementById('ai-assistant-quick-questions-container');
+  const quickQuestionsDiv = document.getElementById('ai-assistant-quick-questions');
+  const closeQuestionsButton = document.getElementById('ai-assistant-close-questions');
 
+  // Variables pour l'enregistrement vocal
+  let mediaRecorder = null;
+  let audioChunks = [];
+  let isRecording = false;
+
+  // Fonctions utilitaires
   function apiRequest(endpoint, options = {}) {
     return fetch(`${API_URL}/api/v1/widget${endpoint}`, {
       ...options,
@@ -304,7 +504,19 @@
     
     const contentDiv = document.createElement('div');
     contentDiv.className = 'ai-assistant-message-content';
-    contentDiv.textContent = content;
+    
+    // Convertir le markdown basique en HTML (images)
+    const htmlContent = content.replace(
+      /!\[([^\]]*)\]\(([^)]+)\)/g,
+      '<img src="$2" alt="$1" />'
+    );
+    
+    // Utiliser innerHTML pour les images, sinon textContent
+    if (htmlContent !== content) {
+      contentDiv.innerHTML = htmlContent;
+    } else {
+      contentDiv.textContent = content;
+    }
     
     messageDiv.appendChild(contentDiv);
     messagesContainer.appendChild(messageDiv);
@@ -330,6 +542,108 @@
     if (loader) loader.remove();
   }
 
+  async function translateQuestions(questions, targetLang) {
+    // Si on a déjà la langue cible ou pas besoin de traduction
+    if (targetLang === 'fr') {
+      return questions;
+    }
+
+    try {
+      const response = await fetch(`${API_URL}/api/v1/assistants/${API_KEY}/translate-questions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': API_KEY
+        },
+        body: JSON.stringify({
+          questions: questions,
+          targetLanguage: targetLang
+        })
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        return data.data.questions;
+      }
+    } catch (error) {
+      console.error('[AI Assistant] Erreur de traduction:', error);
+    }
+
+    return questions;
+  }
+
+  async function showLanguageSelection() {
+    languageContainer.style.display = 'block';
+    quickQuestionsContainer.style.display = 'none';
+    
+    // Créer les boutons de langue
+    languageButtonsContainer.innerHTML = '';
+    
+    supportedLanguages.forEach(lang => {
+      const langLabel = {
+        'fr': '🇫🇷 Français',
+        'en': '🇬🇧 English'
+      };
+      
+      const button = document.createElement('button');
+      button.className = 'ai-assistant-language-btn';
+      button.innerHTML = langLabel[lang] || lang;
+      button.addEventListener('click', () => selectLanguage(lang));
+      
+      languageButtonsContainer.appendChild(button);
+    });
+  }
+
+  async function selectLanguage(lang) {
+    selectedLanguage = lang;
+    languageContainer.style.display = 'none';
+    
+    // Traduire et afficher les questions rapides
+    if (quickQuestions && quickQuestions.length > 0) {
+      const translatedQuestions = await translateQuestions(quickQuestions, lang);
+      showQuickQuestions(translatedQuestions);
+    }
+    
+    // Initialiser la conversation
+    await initializeConversation();
+  }
+
+  function showQuickQuestions(questions) {
+    if (!questions || questions.length === 0) return;
+    
+    quickQuestionsContainer.style.display = 'block';
+    quickQuestionsDiv.innerHTML = '';
+    
+    const titleText = selectedLanguage === 'en' ? 'Quick Questions' : 'Questions rapides';
+    quickQuestionsContainer.querySelector('.ai-assistant-quick-questions-title').textContent = titleText;
+    
+    questions.forEach(item => {
+      const button = document.createElement('button');
+      button.className = 'ai-assistant-quick-question-btn';
+      button.textContent = item.question;
+      button.addEventListener('click', () => handleQuickQuestion(item));
+      
+      quickQuestionsDiv.appendChild(button);
+    });
+  }
+
+  function handleQuickQuestion(item) {
+    // Afficher la question de l'utilisateur
+    addMessage(item.question, 'user');
+    
+    // Afficher la réponse prédéfinie
+    setTimeout(() => {
+      addMessage(item.answer, 'assistant');
+    }, 300);
+    
+    // Ne plus masquer automatiquement les questions rapides
+    // L'utilisateur doit cliquer sur le bouton Fermer pour les masquer
+  }
+
+  function closeQuickQuestions() {
+    quickQuestionsContainer.style.display = 'none';
+  }
+
   async function initializeConversation() {
     if (isInitialized) return;
 
@@ -347,7 +661,10 @@
       }
     } catch (error) {
       console.error('[AI Assistant] Erreur d\'initialisation:', error);
-      addMessage('Désolé, impossible de démarrer la conversation.', 'assistant');
+      const errorMsg = selectedLanguage === 'en' 
+        ? 'Sorry, unable to start the conversation.'
+        : 'Désolé, impossible de démarrer la conversation.';
+      addMessage(errorMsg, 'assistant');
     }
   }
 
@@ -356,6 +673,7 @@
     
     if (!message || !conversationId) return;
 
+    // Afficher le message de l'utilisateur
     addMessage(message, 'user');
     inputField.value = '';
     sendButton.disabled = true;
@@ -366,7 +684,11 @@
     try {
       const response = await apiRequest('/message', {
         method: 'POST',
-        body: JSON.stringify({ conversationId, message })
+        body: JSON.stringify({ 
+          conversationId, 
+          message,
+          language: selectedLanguage 
+        })
       });
 
       hideLoader();
@@ -377,10 +699,115 @@
     } catch (error) {
       hideLoader();
       console.error('[AI Assistant] Erreur:', error);
-      addMessage('Désolé, une erreur s\'est produite.', 'assistant');
+      const errorMsg = selectedLanguage === 'en'
+        ? 'Sorry, an error occurred.'
+        : 'Désolé, une erreur s\'est produite.';
+      addMessage(errorMsg, 'assistant');
     } finally {
       sendButton.disabled = false;
       inputField.focus();
+    }
+  }
+
+  async function toggleVoiceRecording() {
+    if (isRecording) {
+      // Arrêter l'enregistrement
+      stopRecording();
+    } else {
+      // Démarrer l'enregistrement
+      startRecording();
+    }
+  }
+
+  async function startRecording() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaRecorder = new MediaRecorder(stream);
+      audioChunks = [];
+
+      mediaRecorder.ondataavailable = (event) => {
+        audioChunks.push(event.data);
+      };
+
+      mediaRecorder.onstop = async () => {
+        const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+        await sendVoiceMessage(audioBlob);
+        
+        // Arrêter le stream
+        stream.getTracks().forEach(track => track.stop());
+      };
+
+      mediaRecorder.start();
+      isRecording = true;
+      voiceButton.classList.add('recording');
+      
+      const recordingMsg = selectedLanguage === 'en' ? '🎤 Recording...' : '🎤 Enregistrement...';
+      addMessage(recordingMsg, 'user');
+    } catch (error) {
+      console.error('[AI Assistant] Erreur microphone:', error);
+      const errorMsg = selectedLanguage === 'en'
+        ? 'Unable to access microphone.'
+        : 'Impossible d\'accéder au microphone.';
+      addMessage(errorMsg, 'assistant');
+    }
+  }
+
+  function stopRecording() {
+    if (mediaRecorder && isRecording) {
+      mediaRecorder.stop();
+      isRecording = false;
+      voiceButton.classList.remove('recording');
+    }
+  }
+
+  async function sendVoiceMessage(audioBlob) {
+    if (!conversationId) return;
+
+    sendButton.disabled = true;
+    voiceButton.disabled = true;
+    showLoader();
+
+    try {
+      const formData = new FormData();
+      formData.append('audio', audioBlob, 'voice-message.webm');
+      formData.append('conversationId', conversationId);
+      if (selectedLanguage) {
+        formData.append('language', selectedLanguage);
+      }
+
+      const response = await fetch(`${API_URL}/api/v1/widget/message/audio`, {
+        method: 'POST',
+        headers: {
+          'x-api-key': API_KEY
+        },
+        body: formData
+      });
+
+      const data = await response.json();
+      hideLoader();
+
+      if (data.success && data.data.message) {
+        // Afficher la transcription
+        if (data.data.transcription) {
+          const lastUserMsg = messagesContainer.lastElementChild;
+          if (lastUserMsg && lastUserMsg.classList.contains('user')) {
+            lastUserMsg.querySelector('.ai-assistant-message-content').textContent = 
+              `🎤 ${data.data.transcription}`;
+          }
+        }
+        // Afficher la réponse de l'IA
+        addMessage(data.data.message, 'assistant');
+      }
+    } catch (error) {
+      hideLoader();
+      console.error('[AI Assistant] Erreur envoi vocal:', error);
+      const errorMsg = selectedLanguage === 'en'
+        ? 'Error sending voice message.'
+        : 'Erreur lors de l\'envoi du message vocal.';
+      addMessage(errorMsg, 'assistant');
+    } finally {
+      sendButton.disabled = false;
+      voiceButton.disabled = false;
     }
   }
 
@@ -388,16 +815,19 @@
     isOpen = !isOpen;
     chatContainer.classList.toggle('open', isOpen);
 
-    if (isOpen && !isInitialized) {
-      initializeConversation();
+    if (isOpen && !selectedLanguage) {
+      // Afficher la sélection de langue au premier ouverture
+      showLanguageSelection();
     }
   }
 
   // Event listeners
   toggleButton.addEventListener('click', toggleChat);
   closeButton.addEventListener('click', toggleChat);
+  closeQuestionsButton.addEventListener('click', closeQuickQuestions);
   
   sendButton.addEventListener('click', sendMessage);
+  voiceButton.addEventListener('click', toggleVoiceRecording);
   
   inputField.addEventListener('keypress', (e) => {
     if (e.key === 'Enter') {
@@ -407,4 +837,3 @@
 
   console.log('[AI Assistant] Widget chargé avec succès');
 })();
-
