@@ -231,6 +231,16 @@ const router = createRouter({
       }
     },
     {
+      path: '/admin/orders/:id',
+      name: 'AdminOrderDetails',
+      component: () => import('@/views/Admin/AdminOrderDetailsView.vue'),
+      meta: { 
+        requiresAuth: true,
+        requiresAdmin: true,
+        title: 'Détails de la commande'
+      }
+    },
+    {
       path: '/admin/assistants/:id/details',
       name: 'AdminAssistantDetails',
       component: () => import('@/views/Admin/AdminAssistantDetailsView.vue'),

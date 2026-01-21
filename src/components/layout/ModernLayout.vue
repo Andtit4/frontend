@@ -33,6 +33,17 @@
             </button>
 
             <div class="flex-1 min-w-0">
+              <div v-if="showBackButton" class="mb-2">
+                <button
+                  @click="$router.back()"
+                  class="text-[#9c1ffb] hover:text-purple-700 flex items-center gap-2 text-sm font-semibold transition"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                  </svg>
+                  Retour
+                </button>
+              </div>
               <h1 class="text-xl sm:text-2xl font-bold text-gray-900 truncate">{{ pageTitle }}</h1>
               <p class="text-xs sm:text-sm text-gray-500 truncate">{{ pageSubtitle }}</p>
             </div>
@@ -83,7 +94,10 @@
   
   <script setup lang="ts">
   import { ref, onMounted, onUnmounted } from 'vue';
+  import { useRouter } from 'vue-router';
   import ModernSidebar from './ModernSidebar.vue';
+  
+  const router = useRouter();
   
   interface Props {
     pageTitle?: string;

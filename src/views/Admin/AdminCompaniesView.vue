@@ -1,26 +1,26 @@
 <template>
-  <div class="min-h-screen bg-gray-50 py-8">
-    <div class="max-w-7xl mx-auto px-4">
-      <!-- Header -->
-      <div class="mb-8">
-        <button
-          @click="$router.push('/admin')"
-          class="text-blue-600 hover:text-blue-700 flex items-center gap-2 mb-4"
-        >
-          ← Retour à l'administration
-        </button>
-        <h1 class="text-3xl font-bold text-gray-900">Entreprises</h1>
-        <p class="text-gray-600 mt-2">{{ pagination?.total || 0 }} entreprises enregistrées</p>
-      </div>
-
+  <ModernLayout
+    page-title="Entreprises"
+    :page-subtitle="`${pagination?.total || 0} entreprises enregistrées`"
+    show-back-button
+  >
+    <div class="space-y-8">
       <!-- Loading State -->
-      <div v-if="loading" class="flex justify-center items-center py-12">
-        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      <div v-if="loading" class="text-center py-20">
+        <div class="inline-block animate-spin rounded-full h-16 w-16 border-4 border-gray-200 border-t-[#9c1ffb]"></div>
+        <p class="text-gray-600 mt-6 font-medium text-lg">Chargement des entreprises...</p>
       </div>
 
       <!-- Error State -->
-      <div v-else-if="error" class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
-        {{ error }}
+      <div v-else-if="error" class="bg-red-50 border-2 border-red-200 rounded-2xl p-6">
+        <div class="flex items-center gap-4">
+          <div class="w-12 h-12 bg-red-100 rounded-xl flex items-center justify-center">
+            <svg class="w-6 h-6 text-red-600" fill="currentColor" viewBox="0 0 20 20">
+              <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
+            </svg>
+          </div>
+          <p class="text-red-900 font-bold">{{ error }}</p>
+        </div>
       </div>
 
       <!-- Companies Grid -->
@@ -29,79 +29,70 @@
           <div
             v-for="company in companies"
             :key="company._id"
-            class="bg-white rounded-xl shadow-sm p-6 hover:shadow-md transition"
+            class="group relative bg-gradient-to-br from-white to-gray-50 border-2 border-gray-100 rounded-2xl p-6 hover:shadow-xl hover:border-[#9c1ffb] transition-all duration-300"
           >
             <div class="flex items-start justify-between mb-4">
-              <div>
-                <h3 class="text-lg font-semibold text-gray-900">{{ company.name }}</h3>
+              <div class="flex-1">
+                <h3 class="text-xl font-bold text-gray-900 mb-1">{{ company.name }}</h3>
                 <p v-if="company.domain" class="text-sm text-gray-600">{{ company.domain }}</p>
               </div>
               <span
                 v-if="company.subscription"
                 :class="getPlanColorClass(company.subscription.plan)"
-                class="px-2 py-1 text-xs font-semibold rounded-full"
+                class="px-3 py-1.5 text-xs font-bold rounded-xl shadow-sm"
               >
                 {{ getPlanLabel(company.subscription.plan) }}
               </span>
             </div>
 
-            <div class="space-y-2 mb-4">
-              <div class="flex items-center justify-between text-sm">
-                <span class="text-gray-600">Utilisateurs</span>
-                <span class="font-medium text-gray-900">{{ company.usersCount }}</span>
+            <div class="space-y-3 mb-4">
+              <div class="flex items-center justify-between p-3 bg-gray-50 rounded-xl">
+                <span class="text-sm font-medium text-gray-600">Utilisateurs</span>
+                <span class="text-lg font-bold text-gray-900">{{ company.usersCount }}</span>
               </div>
-              <div class="flex items-center justify-between text-sm">
-                <span class="text-gray-600">Assistants</span>
-                <span class="font-medium text-gray-900">{{ company.assistantsCount }}</span>
+              <div class="flex items-center justify-between p-3 bg-gray-50 rounded-xl">
+                <span class="text-sm font-medium text-gray-600">Assistants</span>
+                <span class="text-lg font-bold text-gray-900">{{ company.assistantsCount }}</span>
               </div>
-              <div class="flex items-center justify-between text-sm">
-                <span class="text-gray-600">Statut</span>
+              <div class="flex items-center justify-between p-3 bg-gray-50 rounded-xl">
+                <span class="text-sm font-medium text-gray-600">Statut</span>
                 <span
                   v-if="company.subscription"
-                  :class="company.subscription.status === 'active' ? 'text-green-600' : 'text-red-600'"
-                  class="font-medium"
+                  :class="company.subscription.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'"
+                  class="px-3 py-1 rounded-lg text-xs font-bold"
                 >
                   {{ getStatusLabel(company.subscription.status) }}
                 </span>
               </div>
             </div>
 
-            <div class="text-xs text-gray-500 border-t pt-3">
+            <div class="text-xs text-gray-500 border-t border-gray-200 pt-4 font-medium">
               Créée le {{ formatDate(company.createdAt) }}
             </div>
           </div>
         </div>
 
         <!-- Pagination -->
-        <div v-if="pagination" class="bg-white rounded-xl shadow-sm px-6 py-3 flex items-center justify-between">
-          <div class="text-sm text-gray-700">
-            Page {{ pagination.page }} sur {{ pagination.pages }}
-          </div>
-          <div class="flex gap-2">
-            <button
-              @click="changePage(pagination.page - 1)"
-              :disabled="pagination.page <= 1"
-              class="px-3 py-1 bg-white border border-gray-300 rounded text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
-            >
-              Précédent
-            </button>
-            <button
-              @click="changePage(pagination.page + 1)"
-              :disabled="pagination.page >= pagination.pages"
-              class="px-3 py-1 bg-white border border-gray-300 rounded text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
-            >
-              Suivant
-            </button>
-          </div>
+        <div v-if="pagination && pagination.pages > 1" class="flex justify-center gap-3">
+          <button
+            v-for="page in pagination.pages"
+            :key="page"
+            @click="changePage(page)"
+            :class="page === pagination.page ? 'bg-gradient-to-r from-[#9c1ffb] to-purple-600 text-white shadow-2xl scale-110' : 'bg-white text-gray-700 hover:bg-gray-50'"
+            class="px-6 py-3 rounded-xl border-2 font-bold transition-all duration-300 hover:scale-105"
+          >
+            {{ page }}
+          </button>
         </div>
       </div>
     </div>
-  </div>
+  </ModernLayout>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { adminApi, type CompanyWithStats, type Pagination } from '@/api';
+import ModernLayout from '@/components/layout/ModernLayout.vue';
 
 // State
 const loading = ref(true);

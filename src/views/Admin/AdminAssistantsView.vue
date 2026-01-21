@@ -1,42 +1,43 @@
 <template>
-  <div class="min-h-screen bg-gray-50 py-8">
-    <div class="max-w-7xl mx-auto px-4">
-      <!-- Header -->
-      <div class="mb-8">
-        <h1 class="text-3xl font-bold text-gray-900 mb-2">Gestion des Assistants</h1>
-        <p class="text-gray-600">Vue d'ensemble et gestion de tous les assistants créés par les utilisateurs</p>
-      </div>
-
+  <ModernLayout
+    page-title="Gestion des Assistants"
+    page-subtitle="Vue d'ensemble et gestion de tous les assistants créés par les utilisateurs"
+    show-back-button
+  >
+    <div class="space-y-8">
       <!-- Filters -->
-      <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+      <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-6">
+        <div class="flex items-center gap-3 mb-6">
+          <h3 class="text-xl font-bold text-gray-900">Filtres et recherche</h3>
+        </div>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <label class="block text-sm font-semibold text-gray-700 mb-2">Rechercher</label>
+            <label class="block text-sm font-bold text-gray-900 mb-2">Rechercher</label>
             <input
               v-model="searchQuery"
               type="text"
               placeholder="Nom, description..."
-              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+              class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-[#9c1ffb] focus:border-[#9c1ffb] outline-none transition bg-gray-50 hover:bg-white"
               @input="debouncedSearch"
             />
           </div>
           <div>
-            <label class="block text-sm font-semibold text-gray-700 mb-2">Entreprise</label>
+            <label class="block text-sm font-bold text-gray-900 mb-2">Entreprise</label>
             <input
               v-model="companyIdFilter"
               type="text"
               placeholder="ID de l'entreprise"
-              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+              class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-[#9c1ffb] focus:border-[#9c1ffb] outline-none transition bg-gray-50 hover:bg-white"
               @input="debouncedSearch"
             />
           </div>
           <div>
-            <label class="block text-sm font-semibold text-gray-700 mb-2">Utilisateur</label>
+            <label class="block text-sm font-bold text-gray-900 mb-2">Utilisateur</label>
             <input
               v-model="userIdFilter"
               type="text"
               placeholder="ID de l'utilisateur"
-              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+              class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-[#9c1ffb] focus:border-[#9c1ffb] outline-none transition bg-gray-50 hover:bg-white"
               @input="debouncedSearch"
             />
           </div>
@@ -44,47 +45,49 @@
       </div>
 
       <!-- Error Display -->
-      <div v-if="error" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-6" role="alert">
-        <strong class="font-bold">Erreur:</strong>
-        <span class="block sm:inline">{{ error }}</span>
+      <div v-if="error" class="bg-red-50 border-2 border-red-200 rounded-2xl p-6">
+        <div class="flex items-center gap-4">
+          <div class="w-12 h-12 bg-red-100 rounded-xl flex items-center justify-center">
+            <svg class="w-6 h-6 text-red-600" fill="currentColor" viewBox="0 0 20 20">
+              <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
+            </svg>
+          </div>
+          <p class="text-red-900 font-bold">{{ error }}</p>
+        </div>
       </div>
 
       <!-- Loading State -->
-      <div v-if="loading" class="text-center py-12">
-        <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-        <p class="text-gray-600 mt-4">Chargement des assistants...</p>
+      <div v-if="loading" class="text-center py-20">
+        <div class="inline-block animate-spin rounded-full h-16 w-16 border-4 border-gray-200 border-t-[#9c1ffb]"></div>
+        <p class="text-gray-600 mt-6 font-medium text-lg">Chargement des assistants...</p>
       </div>
 
       <!-- Assistants Table -->
-      <div v-else-if="assistants.length > 0" class="bg-white rounded-xl shadow-lg overflow-hidden">
+      <div v-else-if="assistants.length > 0" class="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
         <div class="overflow-x-auto">
           <table class="min-w-full divide-y divide-gray-200">
-            <thead class="bg-gray-50">
+            <thead class="bg-gradient-to-r from-gray-50 to-gray-100">
               <tr>
-                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Assistant</th>
-                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Entreprise</th>
-                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Créé par</th>
-                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Statut</th>
-                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Publié</th>
-                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Date</th>
-                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Actions</th>
+                <th class="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">Assistant</th>
+                <th class="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">Entreprise</th>
+                <th class="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">Créé par</th>
+                <th class="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">Statut</th>
+                <th class="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">Publié</th>
+                <th class="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">Date</th>
+                <th class="px-6 py-4 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">Actions</th>
               </tr>
             </thead>
             <tbody class="bg-white divide-y divide-gray-200">
-              <tr v-for="assistant in assistants" :key="assistant._id" class="hover:bg-gray-50">
+              <tr v-for="assistant in assistants" :key="assistant._id" class="hover:bg-gray-50 transition-colors">
                 <td class="px-6 py-4 whitespace-nowrap">
-                  <div class="flex items-center">
-                    <div>
-                      <div class="text-sm font-semibold text-gray-900">{{ assistant.name }}</div>
-                      <div class="text-sm text-gray-500 truncate max-w-xs">{{ assistant.description }}</div>
-                    </div>
-                  </div>
+                  <div class="text-base font-bold text-gray-900">{{ assistant.name }}</div>
+                  <div class="text-sm text-gray-500 truncate max-w-xs">{{ assistant.description || 'Aucune description' }}</div>
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap">
-                  <div class="text-sm text-gray-900">{{ assistant.company?.name || 'N/A' }}</div>
+                  <div class="text-sm font-medium text-gray-900">{{ assistant.company?.name || 'N/A' }}</div>
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap">
-                  <div class="text-sm text-gray-900">
+                  <div class="text-sm font-medium text-gray-900">
                     {{ assistant.createdBy ? `${assistant.createdBy.firstName} ${assistant.createdBy.lastName}` : 'N/A' }}
                   </div>
                   <div class="text-xs text-gray-500">{{ assistant.createdBy?.email }}</div>
@@ -92,10 +95,10 @@
                 <td class="px-6 py-4 whitespace-nowrap">
                   <span
                     :class="{
-                      'bg-green-100 text-green-800': assistant.isActive,
-                      'bg-red-100 text-red-800': !assistant.isActive
+                      'bg-green-100 text-green-700': assistant.isActive,
+                      'bg-red-100 text-red-700': !assistant.isActive
                     }"
-                    class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full"
+                    class="px-3 py-1.5 inline-flex text-xs font-bold rounded-xl"
                   >
                     {{ assistant.isActive ? 'Actif' : 'Inactif' }}
                   </span>
@@ -103,40 +106,42 @@
                 <td class="px-6 py-4 whitespace-nowrap">
                   <span
                     :class="{
-                      'bg-blue-100 text-blue-800': assistant.isPublished,
-                      'bg-gray-100 text-gray-800': !assistant.isPublished
+                      'bg-blue-100 text-blue-700': assistant.isPublished,
+                      'bg-gray-100 text-gray-700': !assistant.isPublished
                     }"
-                    class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full"
+                    class="px-3 py-1.5 inline-flex text-xs font-bold rounded-xl"
                   >
                     {{ assistant.isPublished ? 'Publié' : 'Privé' }}
                   </span>
                 </td>
-                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600 font-medium">
                   {{ formatDate(assistant.createdAt) }}
                 </td>
-                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-                  <button
-                    @click="$router.push(`/admin/assistants/${assistant._id}/details`)"
-                    class="text-blue-600 hover:text-blue-900 font-semibold"
-                  >
-                    Détails
-                  </button>
-                  <button
-                    @click="toggleStatus(assistant)"
-                    :class="{
-                      'text-green-600 hover:text-green-900': !assistant.isActive,
-                      'text-orange-600 hover:text-orange-900': assistant.isActive
-                    }"
-                    class="font-semibold"
-                  >
-                    {{ assistant.isActive ? 'Désactiver' : 'Activer' }}
-                  </button>
-                  <button
-                    @click="deleteAssistant(assistant)"
-                    class="text-red-600 hover:text-red-900 font-semibold"
-                  >
-                    Supprimer
-                  </button>
+                <td class="px-6 py-4 whitespace-nowrap">
+                  <div class="flex items-center gap-2">
+                    <button
+                      @click="$router.push(`/admin/assistants/${assistant._id}/details`)"
+                      class="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold rounded-lg transition text-xs"
+                    >
+                      Détails
+                    </button>
+                    <button
+                      @click="toggleStatus(assistant)"
+                      :class="{
+                        'bg-green-50 hover:bg-green-100 text-green-700': !assistant.isActive,
+                        'bg-orange-50 hover:bg-orange-100 text-orange-700': assistant.isActive
+                      }"
+                      class="px-3 py-1.5 font-bold rounded-lg transition text-xs"
+                    >
+                      {{ assistant.isActive ? 'Désactiver' : 'Activer' }}
+                    </button>
+                    <button
+                      @click="deleteAssistant(assistant)"
+                      class="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 font-bold rounded-lg transition text-xs"
+                    >
+                      Supprimer
+                    </button>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -144,43 +149,38 @@
         </div>
 
         <!-- Pagination -->
-        <div v-if="totalPages > 1" class="bg-gray-50 px-6 py-4 flex items-center justify-between border-t border-gray-200">
-          <div class="text-sm text-gray-700">
-            Page {{ currentPage }} sur {{ totalPages }} ({{ totalAssistants }} assistant(s) au total)
-          </div>
-          <div class="flex gap-2">
-            <button
-              @click="changePage(currentPage - 1)"
-              :disabled="currentPage === 1"
-              :class="{ 'opacity-50 cursor-not-allowed': currentPage === 1 }"
-              class="px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm font-semibold text-gray-700 hover:bg-gray-50"
-            >
-              Précédent
-            </button>
-            <button
-              @click="changePage(currentPage + 1)"
-              :disabled="currentPage === totalPages"
-              :class="{ 'opacity-50 cursor-not-allowed': currentPage === totalPages }"
-              class="px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm font-semibold text-gray-700 hover:bg-gray-50"
-            >
-              Suivant
-            </button>
-          </div>
+        <div v-if="totalPages > 1" class="flex justify-center gap-3 py-6">
+          <button
+            v-for="page in totalPages"
+            :key="page"
+            @click="changePage(page)"
+            :class="page === currentPage ? 'bg-gradient-to-r from-[#9c1ffb] to-purple-600 text-white shadow-2xl scale-110' : 'bg-white text-gray-700 hover:bg-gray-50'"
+            class="px-6 py-3 rounded-xl border-2 font-bold transition-all duration-300 hover:scale-105"
+          >
+            {{ page }}
+          </button>
         </div>
       </div>
 
       <!-- Empty State -->
-      <div v-else class="bg-white rounded-xl shadow-lg p-8 text-center">
-        <p class="text-gray-600 text-lg">Aucun assistant trouvé.</p>
+      <div v-else class="bg-white rounded-2xl shadow-xl border border-gray-100 p-20 text-center">
+        <div class="w-32 h-32 mx-auto bg-gradient-to-br from-purple-100 to-pink-100 rounded-full flex items-center justify-center mb-8">
+          <svg class="w-16 h-16 text-[#9c1ffb]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+          </svg>
+        </div>
+        <h3 class="text-3xl font-bold text-gray-900 mb-4">Aucun assistant trouvé</h3>
+        <p class="text-gray-600 text-lg">Aucun assistant ne correspond à vos critères de recherche</p>
       </div>
     </div>
-  </div>
+  </ModernLayout>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { adminApi } from '@/api';
 import type { Assistant } from '@/api/assistants.api';
+import ModernLayout from '@/components/layout/ModernLayout.vue';
 
 interface PopulatedAssistant extends Omit<Assistant, 'company' | 'createdBy'> {
   company?: { _id: string; name: string };

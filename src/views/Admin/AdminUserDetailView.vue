@@ -1,25 +1,26 @@
 <template>
-  <div class="min-h-screen bg-gray-50 py-8">
-    <div class="max-w-7xl mx-auto px-4">
-      <!-- Header -->
-      <div class="mb-8">
-        <button
-          @click="$router.push('/admin/users')"
-          class="text-blue-600 hover:text-blue-700 flex items-center gap-2 mb-4"
-        >
-          ← Retour aux utilisateurs
-        </button>
-        <h1 class="text-3xl font-bold text-gray-900">Détails de l'utilisateur</h1>
-      </div>
-
+  <ModernLayout
+    page-title="Détails de l'utilisateur"
+    :page-subtitle="details ? `${details.user.firstName} ${details.user.lastName}` : ''"
+    show-back-button
+  >
+    <div class="space-y-8">
       <!-- Loading State -->
-      <div v-if="loading" class="flex justify-center items-center py-12">
-        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      <div v-if="loading" class="text-center py-20">
+        <div class="inline-block animate-spin rounded-full h-16 w-16 border-4 border-gray-200 border-t-[#9c1ffb]"></div>
+        <p class="text-gray-600 mt-6 font-medium text-lg">Chargement des détails...</p>
       </div>
 
       <!-- Error State -->
-      <div v-else-if="error" class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
-        {{ error }}
+      <div v-else-if="error" class="bg-red-50 border-2 border-red-200 rounded-2xl p-6">
+        <div class="flex items-center gap-4">
+          <div class="w-12 h-12 bg-red-100 rounded-xl flex items-center justify-center">
+            <svg class="w-6 h-6 text-red-600" fill="currentColor" viewBox="0 0 20 20">
+              <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
+            </svg>
+          </div>
+          <p class="text-red-900 font-bold">{{ error }}</p>
+        </div>
       </div>
 
       <!-- Content -->
@@ -27,68 +28,66 @@
         <!-- Left Column -->
         <div class="lg:col-span-2 space-y-6">
           <!-- User Info Card -->
-          <div class="bg-white rounded-xl shadow-sm p-6">
+          <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8">
             <div class="flex items-start justify-between mb-6">
-              <div class="flex items-center gap-4">
-                <div class="w-16 h-16 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-2xl font-bold">
+              <div class="flex items-center gap-6">
+                <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-blue-500 to-cyan-600 text-white flex items-center justify-center text-3xl font-bold shadow-lg">
                   {{ getUserInitials(details.user) }}
                 </div>
                 <div>
-                  <h2 class="text-2xl font-bold text-gray-900">
+                  <h2 class="text-3xl font-bold text-gray-900 mb-1">
                     {{ details.user.firstName }} {{ details.user.lastName }}
                   </h2>
-                  <p class="text-gray-600">{{ details.user.email }}</p>
-                  <p class="text-sm text-gray-500 mt-1">
+                  <p class="text-lg text-gray-600 mb-2">{{ details.user.email }}</p>
+                  <p class="text-sm text-gray-500 font-medium">
                     Inscrit le {{ formatDate(details.user.createdAt) }}
                   </p>
                 </div>
               </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-4 border-t pt-4">
-              <div>
-                <p class="text-sm text-gray-500">Entreprise</p>
-                <p class="font-medium text-gray-900">{{ details.user.company.name }}</p>
+            <div class="grid grid-cols-2 gap-6 border-t border-gray-200 pt-6">
+              <div class="p-4 bg-gray-50 rounded-xl">
+                <p class="text-sm font-medium text-gray-600 mb-2">Entreprise</p>
+                <p class="text-lg font-bold text-gray-900">{{ details.user.company.name }}</p>
               </div>
-              <div>
-                <p class="text-sm text-gray-500">Rôle</p>
-                <div class="mt-1">
-                  <select
-                    v-model="selectedRole"
-                    @change="updateRole"
-                    class="px-3 py-1 border border-gray-300 rounded text-sm"
-                  >
-                    <option value="user">Utilisateur</option>
-                    <option value="admin">Admin</option>
-                    <option value="super_admin">Super Admin</option>
-                  </select>
-                </div>
+              <div class="p-4 bg-gray-50 rounded-xl">
+                <p class="text-sm font-medium text-gray-600 mb-2">Rôle</p>
+                <select
+                  v-model="selectedRole"
+                  @change="updateRole"
+                  class="w-full px-4 py-2 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-[#9c1ffb] focus:border-[#9c1ffb] outline-none transition bg-white font-semibold"
+                >
+                  <option value="user">Utilisateur</option>
+                  <option value="admin">Admin</option>
+                  <option value="super_admin">Super Admin</option>
+                </select>
               </div>
-              <div>
-                <p class="text-sm text-gray-500">Statut</p>
+              <div class="p-4 bg-gray-50 rounded-xl">
+                <p class="text-sm font-medium text-gray-600 mb-2">Statut</p>
                 <button
                   @click="toggleStatus"
-                  :class="details.user.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'"
-                  class="mt-1 px-3 py-1 rounded text-sm font-medium hover:opacity-80 transition"
+                  :class="details.user.isActive ? 'bg-green-100 text-green-700 hover:bg-green-200' : 'bg-red-100 text-red-700 hover:bg-red-200'"
+                  class="px-4 py-2 rounded-xl text-sm font-bold transition"
                 >
                   {{ details.user.isActive ? 'Actif' : 'Inactif' }}
                 </button>
               </div>
-              <div>
-                <p class="text-sm text-gray-500">Email vérifié</p>
+              <div class="p-4 bg-gray-50 rounded-xl">
+                <p class="text-sm font-medium text-gray-600 mb-2">Email vérifié</p>
                 <span
                   :class="details.user.emailVerified ? 'text-green-600' : 'text-red-600'"
-                  class="font-medium"
+                  class="text-lg font-bold"
                 >
                   {{ details.user.emailVerified ? 'Oui' : 'Non' }}
                 </span>
               </div>
             </div>
 
-            <div class="mt-6 pt-4 border-t">
+            <div class="mt-6 pt-6 border-t border-gray-200">
               <button
                 @click="confirmDelete"
-                class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition"
+                class="px-6 py-3 bg-red-600 text-white rounded-xl hover:bg-red-700 transition font-bold shadow-lg"
               >
                 Supprimer l'utilisateur
               </button>
@@ -96,99 +95,99 @@
           </div>
 
           <!-- Assistants -->
-          <div class="bg-white rounded-xl shadow-sm p-6">
-            <h3 class="text-xl font-semibold text-gray-900 mb-4">
+          <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8">
+            <h3 class="text-2xl font-bold text-gray-900 mb-6">
               Assistants ({{ details.assistants.length }})
             </h3>
             <div v-if="details.assistants.length > 0" class="space-y-3">
               <div
                 v-for="assistant in details.assistants"
                 :key="assistant._id"
-                class="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50"
+                class="flex items-center justify-between p-4 border-2 border-gray-100 rounded-xl hover:border-[#9c1ffb] hover:shadow-lg transition-all"
               >
                 <div>
-                  <p class="font-medium text-gray-900">{{ assistant.name }}</p>
-                  <p class="text-sm text-gray-600">{{ getDomainLabel(assistant.domain) }}</p>
+                  <p class="font-bold text-gray-900">{{ assistant.name }}</p>
+                  <p class="text-sm text-gray-600 font-medium">{{ getDomainLabel(assistant.domain) }}</p>
                 </div>
                 <div class="text-right">
-                  <p class="text-sm font-medium text-gray-900">
+                  <p class="text-sm font-bold text-gray-900">
                     {{ assistant.totalConversations }} conversations
                   </p>
                   <p class="text-xs text-gray-600">{{ assistant.totalMessages }} messages</p>
                   <span
-                    :class="assistant.isPublished ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'"
-                    class="inline-block mt-1 px-2 py-0.5 text-xs rounded-full"
+                    :class="assistant.isPublished ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700'"
+                    class="inline-block mt-2 px-3 py-1 text-xs font-bold rounded-xl"
                   >
                     {{ assistant.isPublished ? 'Publié' : 'Brouillon' }}
                   </span>
                 </div>
               </div>
             </div>
-            <p v-else class="text-gray-500 text-center py-4">Aucun assistant créé</p>
+            <p v-else class="text-gray-500 text-center py-8 font-medium">Aucun assistant créé</p>
           </div>
 
           <!-- Recent Conversations -->
-          <div class="bg-white rounded-xl shadow-sm p-6">
-            <h3 class="text-xl font-semibold text-gray-900 mb-4">
+          <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8">
+            <h3 class="text-2xl font-bold text-gray-900 mb-6">
               Conversations récentes
             </h3>
-            <div v-if="details.conversations.length > 0" class="space-y-2">
+            <div v-if="details.conversations.length > 0" class="space-y-3">
               <div
                 v-for="conv in details.conversations"
                 :key="conv._id"
-                class="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50"
+                class="flex items-center justify-between p-4 border-2 border-gray-100 rounded-xl hover:border-purple-200 hover:shadow-lg transition-all"
               >
                 <div>
-                  <p class="font-medium text-gray-900">{{ conv.assistant?.name }}</p>
-                  <p class="text-sm text-gray-600">{{ conv.messages.length }} messages</p>
+                  <p class="font-bold text-gray-900">{{ conv.assistant?.name }}</p>
+                  <p class="text-sm text-gray-600 font-medium">{{ conv.messages.length }} messages</p>
                 </div>
                 <div class="text-right">
-                  <p class="text-xs text-gray-500">{{ formatDate(conv.createdAt) }}</p>
+                  <p class="text-xs text-gray-500 font-medium">{{ formatDate(conv.createdAt) }}</p>
                   <span
-                    :class="conv.status === 'active' ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-800'"
-                    class="inline-block mt-1 px-2 py-0.5 text-xs rounded-full"
+                    :class="conv.status === 'active' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-700'"
+                    class="inline-block mt-2 px-3 py-1 text-xs font-bold rounded-xl"
                   >
                     {{ conv.status }}
                   </span>
                 </div>
               </div>
             </div>
-            <p v-else class="text-gray-500 text-center py-4">Aucune conversation</p>
+            <p v-else class="text-gray-500 text-center py-8 font-medium">Aucune conversation</p>
           </div>
         </div>
 
         <!-- Right Column - Subscription -->
         <div>
-          <div class="bg-white rounded-xl shadow-sm p-6 sticky top-6">
-            <h3 class="text-xl font-semibold text-gray-900 mb-4">Abonnement</h3>
+          <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 sticky top-6">
+            <h3 class="text-2xl font-bold text-gray-900 mb-6">Abonnement</h3>
             
-            <div v-if="details.subscription" class="space-y-4">
+            <div v-if="details.subscription" class="space-y-6">
               <!-- Current Plan Display -->
-              <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                <p class="text-xs text-blue-600 font-semibold uppercase mb-1">Plan actuel</p>
-                <p class="text-lg font-bold text-blue-900">{{ getPlanLabel(details.subscription.plan) }}</p>
+              <div class="bg-gradient-to-br from-blue-50 to-cyan-50 border-2 border-blue-200 rounded-2xl p-6">
+                <p class="text-xs text-blue-600 font-bold uppercase mb-2">Plan actuel</p>
+                <p class="text-2xl font-bold text-blue-900 mb-3">{{ getPlanLabel(details.subscription.plan) }}</p>
                 <span
-                  :class="details.subscription.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'"
-                  class="inline-block mt-2 px-2 py-1 text-xs font-semibold rounded-full"
+                  :class="details.subscription.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'"
+                  class="inline-block px-3 py-1.5 text-xs font-bold rounded-xl"
                 >
                   {{ getStatusLabel(details.subscription.status) }}
                 </span>
               </div>
 
               <!-- Assigned Plans Selector -->
-              <div class="pt-2 border-t">
-                <h4 class="text-sm font-semibold text-gray-700 uppercase mb-3">Changer de plan</h4>
+              <div class="pt-4 border-t border-gray-200">
+                <h4 class="text-sm font-bold text-gray-900 uppercase mb-4">Changer de plan</h4>
                 
-                <div v-if="loadingPlans" class="text-center py-4">
-                  <div class="inline-block animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
-                  <p class="text-xs text-gray-500 mt-2">Chargement des plans...</p>
+                <div v-if="loadingPlans" class="text-center py-6">
+                  <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-gray-200 border-t-[#9c1ffb]"></div>
+                  <p class="text-xs text-gray-600 mt-3 font-medium">Chargement des plans...</p>
                 </div>
                 
                 <div v-else-if="availablePlans.length > 0">
-                  <label class="block text-xs text-gray-600 mb-2">Plans enregistrés</label>
+                  <label class="block text-sm font-bold text-gray-900 mb-2">Plans enregistrés</label>
                   <select
                     v-model="selectedPlanId"
-                    class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#9c1ffb] focus:border-[#9c1ffb] outline-none transition bg-white font-semibold"
                     @change="updatePlanFromList"
                   >
                     <option value="">-- Sélectionner un plan --</option>
@@ -196,27 +195,27 @@
                       {{ plan.name }} - {{ plan.price }} {{ plan.currency }}/{{ plan.interval === 'month' ? 'mois' : 'an' }}
                     </option>
                   </select>
-                  <p class="text-xs text-gray-500 mt-2">
+                  <p class="text-xs text-gray-600 mt-3 font-medium">
                     Les limites et fonctionnalités du plan seront appliquées automatiquement
                   </p>
                 </div>
                 
-                <div v-else class="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
-                  <p class="text-xs text-yellow-800">
+                <div v-else class="bg-yellow-50 border-2 border-yellow-200 rounded-xl p-4">
+                  <p class="text-sm text-yellow-800 font-medium">
                     Aucun plan disponible. 
-                    <router-link to="/admin/plans" class="font-semibold underline hover:text-yellow-900">
+                    <router-link to="/admin/plans" class="font-bold underline hover:text-yellow-900">
                       Créez un plan d'abonnement
                     </router-link>
                   </p>
                 </div>
 
                 <!-- Manual Plan Selector (Fallback) -->
-                <div class="mt-4">
-                  <label class="block text-xs text-gray-600 mb-2">Ou choisir un plan par défaut</label>
+                <div class="mt-6">
+                  <label class="block text-sm font-bold text-gray-900 mb-2">Ou choisir un plan par défaut</label>
                   <select
                     v-model="selectedPlan"
                     @change="updatePlan"
-                    class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                    class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#9c1ffb] focus:border-[#9c1ffb] outline-none transition bg-white font-semibold"
                   >
                     <option value="free">Gratuit</option>
                     <option value="basic">Basic</option>
@@ -226,8 +225,8 @@
               </div>
 
               <!-- Usage -->
-              <div class="space-y-3 pt-4 border-t">
-                <h4 class="text-sm font-semibold text-gray-700 uppercase">Utilisation</h4>
+              <div class="space-y-4 pt-6 border-t border-gray-200">
+                <h4 class="text-sm font-bold text-gray-900 uppercase">Utilisation</h4>
                 
                 <div>
                   <div class="flex justify-between text-sm mb-1">
@@ -279,49 +278,50 @@
               </div>
 
               <!-- Features -->
-              <div class="space-y-2 pt-4 border-t">
-                <h4 class="text-sm font-semibold text-gray-700 uppercase">Fonctionnalités</h4>
-                <div class="space-y-1 text-sm">
-                  <div class="flex items-center gap-2">
-                    <span :class="details.subscription.features.fileUpload ? 'text-green-500' : 'text-gray-400'">
+              <div class="space-y-3 pt-6 border-t border-gray-200">
+                <h4 class="text-sm font-bold text-gray-900 uppercase mb-3">Fonctionnalités</h4>
+                <div class="space-y-2 text-sm">
+                  <div class="flex items-center gap-3 p-2 bg-gray-50 rounded-lg">
+                    <span :class="details.subscription.features.fileUpload ? 'text-green-600' : 'text-gray-400'" class="text-lg font-bold">
                       {{ details.subscription.features.fileUpload ? '✓' : '✗' }}
                     </span>
-                    <span>Upload de fichiers</span>
+                    <span class="font-medium">Upload de fichiers</span>
                   </div>
-                  <div class="flex items-center gap-2">
-                    <span :class="details.subscription.features.customBranding ? 'text-green-500' : 'text-gray-400'">
+                  <div class="flex items-center gap-3 p-2 bg-gray-50 rounded-lg">
+                    <span :class="details.subscription.features.customBranding ? 'text-green-600' : 'text-gray-400'" class="text-lg font-bold">
                       {{ details.subscription.features.customBranding ? '✓' : '✗' }}
                     </span>
-                    <span>Branding personnalisé</span>
+                    <span class="font-medium">Branding personnalisé</span>
                   </div>
-                  <div class="flex items-center gap-2">
-                    <span :class="details.subscription.features.analyticsAccess ? 'text-green-500' : 'text-gray-400'">
+                  <div class="flex items-center gap-3 p-2 bg-gray-50 rounded-lg">
+                    <span :class="details.subscription.features.analyticsAccess ? 'text-green-600' : 'text-gray-400'" class="text-lg font-bold">
                       {{ details.subscription.features.analyticsAccess ? '✓' : '✗' }}
                     </span>
-                    <span>Accès analytiques</span>
+                    <span class="font-medium">Accès analytiques</span>
                   </div>
-                  <div class="flex items-center gap-2">
-                    <span :class="details.subscription.features.prioritySupport ? 'text-green-500' : 'text-gray-400'">
+                  <div class="flex items-center gap-3 p-2 bg-gray-50 rounded-lg">
+                    <span :class="details.subscription.features.prioritySupport ? 'text-green-600' : 'text-gray-400'" class="text-lg font-bold">
                       {{ details.subscription.features.prioritySupport ? '✓' : '✗' }}
                     </span>
-                    <span>Support prioritaire</span>
+                    <span class="font-medium">Support prioritaire</span>
                   </div>
                 </div>
               </div>
 
             </div>
-            <p v-else class="text-gray-500">Aucun abonnement</p>
+            <p v-else class="text-gray-500 font-medium text-center py-4">Aucun abonnement</p>
           </div>
         </div>
       </div>
     </div>
-  </div>
+  </ModernLayout>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { adminApi, type UserDetails, type SubscriptionPlanModel } from '@/api/admin.api';
+import ModernLayout from '@/components/layout/ModernLayout.vue';
 
 const route = useRoute();
 const router = useRouter();
