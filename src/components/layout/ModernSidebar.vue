@@ -2,62 +2,77 @@
   <aside
     :class="[
       'fixed left-0 top-0 h-screen bg-white shadow-xl transition-all duration-300 z-50',
-      isCollapsed ? 'w-20' : 'w-72'
+      'lg:translate-x-0',
+      isMobileOpen ? 'translate-x-0' : '-translate-x-full',
+      isCollapsed && !isMobile ? 'w-20' : 'w-72'
     ]"
   >
     <!-- Logo et Toggle -->
-    <div class="flex items-center justify-between px-6 py-5 border-b border-gray-100">
-      <router-link to="/dashboard" class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#9c1ffb] to-purple-700 flex items-center justify-center">
+    <div class="flex items-center justify-between px-4 sm:px-6 py-4 sm:py-5 border-b border-gray-100">
+      <router-link to="/dashboard" class="flex items-center gap-3" @click="handleMobileClose">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#9c1ffb] to-purple-700 flex items-center justify-center flex-shrink-0">
           <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
           </svg>
         </div>
-        <span v-show="!isCollapsed" class="text-xl font-bold bg-gradient-to-r from-[#9c1ffb] to-purple-700 bg-clip-text text-transparent">
-          AI Assistant
+        <span v-show="!isCollapsed || isMobile" class="text-lg sm:text-xl font-bold bg-gradient-to-r from-[#9c1ffb] to-purple-700 bg-clip-text text-transparent">
+          Dzidzoe Brain
         </span>
       </router-link>
-      <button
-        @click="toggleSidebar"
-        class="p-2 rounded-lg hover:bg-gray-100 transition"
-      >
-        <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
-        </svg>
-      </button>
+      <div class="flex items-center gap-2">
+        <button
+          v-if="isMobile"
+          @click="handleMobileClose"
+          class="p-2 rounded-lg hover:bg-gray-100 transition"
+        >
+          <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+        <button
+          v-else
+          @click="toggleSidebar"
+          class="p-2 rounded-lg hover:bg-gray-100 transition"
+        >
+          <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+          </svg>
+        </button>
+      </div>
     </div>
 
     <!-- Profil Utilisateur -->
-    <div class="px-4 py-6 border-b border-gray-100">
+    <div class="px-4 sm:px-6 py-4 sm:py-6 border-b border-gray-100">
       <div class="flex items-center gap-3">
-        <div class="w-12 h-12 rounded-full bg-gradient-to-br from-[#9c1ffb] to-purple-600 flex items-center justify-center text-white font-bold text-lg">
+        <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-gradient-to-br from-[#9c1ffb] to-purple-600 flex items-center justify-center text-white font-bold text-base sm:text-lg flex-shrink-0">
           {{ userInitials }}
         </div>
-        <div v-show="!isCollapsed" class="flex-1 min-w-0">
-          <h3 class="font-semibold text-gray-900 truncate">{{ userName }}</h3>
-          <p class="text-sm text-gray-500 truncate">{{ userEmail }}</p>
+        <div v-show="!isCollapsed || isMobile" class="flex-1 min-w-0">
+          <h3 class="font-semibold text-gray-900 truncate text-sm sm:text-base">{{ userName }}</h3>
+          <p class="text-xs sm:text-sm text-gray-500 truncate">{{ userEmail }}</p>
         </div>
       </div>
     </div>
 
     <!-- Navigation -->
-    <nav class="px-3 py-4 overflow-y-auto h-[calc(100vh-220px)]">
+    <nav class="px-2 sm:px-3 py-4 overflow-y-auto h-[calc(100vh-220px)]">
       <ul class="space-y-1">
         <li v-for="item in menuItems" :key="item.path">
           <router-link
             :to="item.path"
+            @click="handleMobileClose"
             :class="[
-              'flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200',
+              'flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl transition-all duration-200 text-sm sm:text-base',
               isActive(item.path)
                 ? 'bg-gradient-to-r from-[#9c1ffb] to-purple-600 text-white shadow-lg shadow-purple-500/30'
                 : 'text-gray-600 hover:bg-gray-50'
             ]"
           >
             <component :is="item.icon" class="w-5 h-5 flex-shrink-0" />
-            <span v-show="!isCollapsed" class="font-medium">{{ item.label }}</span>
+            <span v-show="!isCollapsed || isMobile" class="font-medium truncate">{{ item.label }}</span>
             <span
-              v-if="item.badge && !isCollapsed"
-              class="ml-auto px-2 py-1 text-xs rounded-full"
+              v-if="'badge' in item && item.badge && (!isCollapsed || isMobile)"
+              class="ml-auto px-2 py-1 text-xs rounded-full flex-shrink-0"
               :class="
                 isActive(item.path)
                   ? 'bg-white/20 text-white'
@@ -72,22 +87,23 @@
 
       <!-- Section Admin (si applicable) -->
       <div v-if="isAdmin" class="mt-6 pt-6 border-t border-gray-100">
-        <p v-show="!isCollapsed" class="px-4 text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">
+        <p v-show="!isCollapsed || isMobile" class="px-3 sm:px-4 text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">
           Administration
         </p>
         <ul class="space-y-1">
           <li v-for="item in adminMenuItems" :key="item.path">
             <router-link
               :to="item.path"
+              @click="handleMobileClose"
               :class="[
-                'flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200',
+                'flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl transition-all duration-200 text-sm sm:text-base',
                 isActive(item.path)
                   ? 'bg-gradient-to-r from-[#9c1ffb] to-purple-600 text-white shadow-lg shadow-purple-500/30'
                   : 'text-gray-600 hover:bg-gray-50'
               ]"
             >
               <component :is="item.icon" class="w-5 h-5 flex-shrink-0" />
-              <span v-show="!isCollapsed" class="font-medium">{{ item.label }}</span>
+              <span v-show="!isCollapsed || isMobile" class="font-medium truncate">{{ item.label }}</span>
             </router-link>
           </li>
         </ul>
@@ -97,17 +113,17 @@
     <!-- Footer Actions -->
     <div class="absolute bottom-0 left-0 right-0 px-3 py-4 border-t border-gray-100 bg-white">
       <button
-        v-show="!isCollapsed"
+        v-show="!isCollapsed || isMobile"
         @click="handleLogout"
-        class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-red-600 hover:bg-red-50 transition-all duration-200"
+        class="w-full flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl text-red-600 hover:bg-red-50 transition-all duration-200 text-sm sm:text-base"
       >
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
         </svg>
         <span class="font-medium">Déconnexion</span>
       </button>
       <button
-        v-show="isCollapsed"
+        v-show="isCollapsed && !isMobile"
         @click="handleLogout"
         class="w-full flex items-center justify-center py-3 rounded-xl text-red-600 hover:bg-red-50 transition-all duration-200"
       >
@@ -120,14 +136,49 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, h } from 'vue';
+import { ref, computed, h, onMounted, onUnmounted } from 'vue';
 import { useRoute } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
+
+interface Props {
+  isMobileOpen?: boolean;
+}
+
+withDefaults(defineProps<Props>(), {
+  isMobileOpen: false,
+});
+
+const emit = defineEmits<{
+  close: [];
+}>();
 
 const route = useRoute();
 const authStore = useAuthStore();
 
 const isCollapsed = ref(false);
+const isMobile = ref(false);
+
+const handleMobileClose = () => {
+  if (isMobile.value) {
+    emit('close');
+  }
+};
+
+const handleResize = () => {
+  isMobile.value = window.innerWidth < 1024;
+  if (!isMobile.value) {
+    emit('close');
+  }
+};
+
+onMounted(() => {
+  handleResize();
+  window.addEventListener('resize', handleResize);
+});
+
+onUnmounted(() => {
+  window.removeEventListener('resize', handleResize);
+});
 
 const userName = computed(() => authStore.userFullName || 'Utilisateur');
 const userEmail = computed(() => authStore.user?.email || '');
@@ -187,7 +238,7 @@ const CompaniesIcon = () => h('svg', { class: 'w-5 h-5', fill: 'none', stroke: '
 // Menu items
 const menuItems = computed(() => [
   { path: '/dashboard', label: 'Dashboard', icon: DashboardIcon },
-  { path: '/assistants', label: 'Assistants', icon: AssistantsIcon, badge: authStore.user?.assistantCount || 0 },
+  { path: '/assistants', label: 'Assistants', icon: AssistantsIcon },
   { path: '/leads', label: 'Leads', icon: LeadsIcon },
   { path: '/orders', label: 'Commandes', icon: OrdersIcon },
   { path: '/profile', label: 'Mon Profil', icon: ProfileIcon },
@@ -201,6 +252,9 @@ const adminMenuItems = [
   { path: '/admin/orders', label: 'Commandes', icon: OrdersIcon },
 ];
 </script>
+
+
+
 
 
 

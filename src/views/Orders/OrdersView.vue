@@ -316,7 +316,7 @@ async function loadStats() {
 
 async function loadAssistants() {
   try {
-    const response = await assistantsApi.getAssistants();
+    const response = await assistantsApi.getAll();
     if (response.success && response.data) {
       assistants.value = response.data.assistants;
       if (assistants.value.length > 0) {

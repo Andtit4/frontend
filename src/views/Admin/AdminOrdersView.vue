@@ -264,9 +264,9 @@ function formatDate(date: Date | string): string {
 
 function formatPrice(amount: number): string {
   return new Intl.NumberFormat('fr-FR', {
-    style: 'currency',
-    currency: 'EUR'
-  }).format(amount);
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0
+  }).format(amount) + ' F CFA';
 }
 
 function getStatusLabel(status: string): string {

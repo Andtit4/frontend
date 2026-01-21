@@ -54,16 +54,12 @@
       <!-- Filters Card -->
       <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-6">
         <div class="flex items-center gap-3 mb-6">
-          <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-cyan-600 rounded-xl flex items-center justify-center">
-            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path>
-            </svg>
-          </div>
+          
           <h3 class="text-xl font-bold text-gray-900">Filtres et recherche</h3>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <label class="block text-sm font-bold text-gray-900 mb-2">🔍 Rechercher</label>
+            <label class="block text-sm font-bold text-gray-900 mb-2">Rechercher</label>
             <input
               v-model="searchQuery"
               type="text"
@@ -73,7 +69,7 @@
             />
           </div>
           <div>
-            <label class="block text-sm font-bold text-gray-900 mb-2">📂 Catégorie</label>
+            <label class="block text-sm font-bold text-gray-900 mb-2">Catégorie</label>
             <input
               v-model="categoryFilter"
               type="text"
@@ -83,15 +79,15 @@
             />
           </div>
           <div>
-            <label class="block text-sm font-bold text-gray-900 mb-2">📊 Statut</label>
+            <label class="block text-sm font-bold text-gray-900 mb-2">Statut</label>
             <select
               v-model="activeFilter"
               class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-[#9c1ffb] focus:border-[#9c1ffb] outline-none transition bg-gray-50 hover:bg-white"
               @change="loadProducts"
             >
-              <option value="">🟢 Tous les produits</option>
-              <option value="true">✅ Actifs uniquement</option>
-              <option value="false">❌ Inactifs uniquement</option>
+              <option value="">Tous les produits</option>
+              <option value="true">Actifs uniquement</option>
+              <option value="false">Inactifs uniquement</option>
             </select>
           </div>
         </div>
@@ -106,7 +102,7 @@
       <!-- Products Grid -->
       <div v-else-if="products.length > 0">
         <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8">
-          <h3 class="text-2xl font-bold text-gray-900 mb-6">📦 Catalogue des produits</h3>
+          <h3 class="text-2xl font-bold text-gray-900 mb-6">Catalogue des produits</h3>
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <div
               v-for="product in products"
@@ -130,13 +126,13 @@
                   v-if="!product.isActive"
                   class="absolute top-3 right-3 bg-gradient-to-r from-red-500 to-pink-600 text-white text-sm font-bold px-4 py-2 rounded-xl shadow-lg"
                 >
-                  ❌ Inactif
+                  Inactif
                 </span>
                 <span
                   v-else
                   class="absolute top-3 right-3 bg-gradient-to-r from-green-500 to-emerald-600 text-white text-sm font-bold px-4 py-2 rounded-xl shadow-lg"
                 >
-                  ✅ Actif
+                  Actif
                 </span>
               </div>
 
@@ -145,7 +141,7 @@
                 <div class="flex items-start justify-between mb-3">
                   <h3 class="text-xl font-bold text-gray-900 flex-1">{{ product.name }}</h3>
                   <span v-if="product.price" class="text-2xl font-bold text-[#9c1ffb] ml-3 whitespace-nowrap">
-                    {{ product.price }}{{ product.currency || 'EUR' }}
+                    {{ product.price }} {{ product.currency === 'FCFA' || !product.currency ? 'F CFA' : product.currency }}
                   </span>
                 </div>
                 
@@ -158,7 +154,7 @@
                     {{ product.category }}
                   </span>
                   <span v-if="product.stock !== undefined" class="bg-gradient-to-r from-green-500 to-emerald-600 text-white px-4 py-2 rounded-xl font-bold">
-                    📦 {{ product.stock }}
+                    {{ product.stock }}
                   </span>
                 </div>
 
@@ -168,13 +164,13 @@
                     @click="openEditModal(product)"
                     class="flex-1 bg-gradient-to-r from-blue-500 to-cyan-600 hover:from-blue-600 hover:to-cyan-700 text-white font-bold px-4 py-3 rounded-xl transition shadow-lg hover:scale-105"
                   >
-                    ✏️ Modifier
+                    Modifier
                   </button>
                   <button
                     @click="deleteProduct(product)"
                     class="flex-1 bg-gradient-to-r from-red-500 to-pink-600 hover:from-red-600 hover:to-pink-700 text-white font-bold px-4 py-3 rounded-xl transition shadow-lg hover:scale-105"
                   >
-                    🗑️ Supprimer
+                    Supprimer
                   </button>
                 </div>
               </div>
@@ -230,7 +226,7 @@
               </div>
               <div>
                 <h3 class="text-3xl font-bold text-gray-900">
-                  {{ editingProduct ? '✏️ Modifier le produit' : '➕ Nouveau produit' }}
+                  {{ editingProduct ? 'Modifier le produit' : 'Nouveau produit' }}
                 </h3>
                 <p class="text-sm text-gray-500 mt-1">Enrichissez votre catalogue</p>
               </div>
@@ -244,7 +240,7 @@
 
           <form @submit.prevent="saveProduct" class="space-y-6">
             <div>
-              <label class="block text-sm font-bold text-gray-900 mb-3">📦 Nom du produit *</label>
+              <label class="block text-sm font-bold text-gray-900 mb-3">Nom du produit *</label>
               <input
                 v-model="form.name"
                 type="text"
@@ -255,7 +251,7 @@
             </div>
 
             <div>
-              <label class="block text-sm font-bold text-gray-900 mb-3">📝 Description</label>
+              <label class="block text-sm font-bold text-gray-900 mb-3">Description</label>
               <textarea
                 v-model="form.description"
                 rows="4"
@@ -266,7 +262,7 @@
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
-                <label class="block text-sm font-bold text-gray-900 mb-3">💰 Prix</label>
+                <label class="block text-sm font-bold text-gray-900 mb-3">Prix</label>
                 <input
                   v-model.number="form.price"
                   type="number"
@@ -277,21 +273,19 @@
                 />
               </div>
               <div>
-                <label class="block text-sm font-bold text-gray-900 mb-3">💱 Devise</label>
+                <label class="block text-sm font-bold text-gray-900 mb-3">Devise</label>
                 <select
                   v-model="form.currency"
                   class="w-full px-5 py-4 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-[#9c1ffb] focus:border-[#9c1ffb] outline-none transition bg-gray-50 hover:bg-white text-lg"
                 >
-                  <option value="EUR">€ EUR</option>
-                  <option value="USD">$ USD</option>
-                  <option value="GBP">£ GBP</option>
+                  <option value="FCFA">F CFA</option>
                 </select>
               </div>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
-                <label class="block text-sm font-bold text-gray-900 mb-3">📦 Stock disponible</label>
+                <label class="block text-sm font-bold text-gray-900 mb-3">Stock disponible</label>
                 <input
                   v-model.number="form.stock"
                   type="number"
@@ -301,7 +295,7 @@
                 />
               </div>
               <div>
-                <label class="block text-sm font-bold text-gray-900 mb-3">📂 Catégorie</label>
+                <label class="block text-sm font-bold text-gray-900 mb-3">Catégorie</label>
                 <input
                   v-model="form.category"
                   type="text"
@@ -312,7 +306,7 @@
             </div>
 
             <div>
-              <label class="block text-sm font-bold text-gray-900 mb-3">🏷️ SKU / Référence</label>
+              <label class="block text-sm font-bold text-gray-900 mb-3">SKU / Référence</label>
               <input
                 v-model="form.sku"
                 type="text"
@@ -322,7 +316,7 @@
             </div>
 
             <div>
-              <label class="block text-sm font-bold text-gray-900 mb-3">🖼️ Images du produit</label>
+              <label class="block text-sm font-bold text-gray-900 mb-3">Images du produit</label>
               
               <!-- Zone d'upload drag & drop -->
               <div
@@ -383,7 +377,7 @@
 
               <!-- Option manuelle (URLs) -->
               <details class="mt-4 bg-blue-50 rounded-2xl p-4 border-2 border-blue-200">
-                <summary class="text-sm font-bold text-blue-900 cursor-pointer hover:text-[#9c1ffb]">🔗 Ou ajouter des URLs d'images manuellement</summary>
+                <summary class="text-sm font-bold text-blue-900 cursor-pointer hover:text-[#9c1ffb]">Ou ajouter des URLs d'images manuellement</summary>
                 <textarea
                   v-model="imagesText"
                   rows="3"
@@ -401,7 +395,7 @@
                 id="isActive"
                 class="w-6 h-6 text-[#9c1ffb] border-gray-300 rounded-lg focus:ring-[#9c1ffb]"
               />
-              <label for="isActive" class="text-base font-bold text-gray-900 cursor-pointer">✅ Produit actif (visible dans l'assistant)</label>
+              <label for="isActive" class="text-base font-bold text-gray-900 cursor-pointer">Produit actif (visible dans l'assistant)</label>
             </div>
 
             <div class="flex flex-col md:flex-row gap-4 pt-6 border-t-2 border-gray-200">
@@ -475,7 +469,7 @@ const form = ref<ProductFormData>({
   name: '',
   description: '',
   price: undefined,
-  currency: 'EUR',
+  currency: 'FCFA',
   stock: 0,
   category: '',
   sku: '',
@@ -546,7 +540,7 @@ function openCreateModal() {
     name: '',
     description: '',
     price: undefined,
-    currency: 'EUR',
+    currency: 'FCFA',
     stock: 0,
     category: '',
     sku: '',
@@ -563,7 +557,7 @@ function openEditModal(product: Product) {
     name: product.name,
     description: product.description,
     price: product.price,
-    currency: product.currency || 'EUR',
+    currency: product.currency || 'FCFA',
     stock: product.stock,
     category: product.category,
     sku: product.sku,
@@ -600,10 +594,10 @@ async function handleExcelImport(event: Event) {
     if (response.success && response.data) {
       const { imported, total, errors } = response.data;
       
-      let message = `✅ Import terminé !\n\n${imported} produit(s) importé(s) sur ${total}`;
+      let message = `Import terminé !\n\n${imported} produit(s) importé(s) sur ${total}`;
       
       if (errors && errors.length > 0) {
-        message += `\n\n⚠️ Erreurs (${errors.length}) :`;
+        message += `\n\nErreurs (${errors.length}) :`;
         errors.slice(0, 5).forEach((err: any) => {
           message += `\n- Ligne ${err.row}: ${err.error}`;
         });

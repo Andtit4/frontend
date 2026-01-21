@@ -1,19 +1,52 @@
 /**
- * Configuration de l'API
+ * Nettoie l'URL de base pour éviter les doublons
+ * Corrige les URLs malformées comme "https://dashboard.dzidzoe.com/api.dzidzoe.com"
+ * Et remplace dashboard.dzidzoe.com par api.dzidzoe.com
  */
+function cleanBaseURL(url: string | undefined): string {
+  if (!url) return 'http://localhost:5000';
+  
+  // Supprimer les espaces et les slashes en fin
+  let cleaned = url.trim().replace(/\/+$/, '');
+  
+  // CORRECTION PRIORITAIRE: Si l'URL contient dashboard.dzidzoe.com, remplacer par api.dzidzoe.com
+  if (cleaned.includes('dashboard.dzidzoe.com')) {
+    console.warn(`URL dashboard détectée: ${cleaned}. Remplacement par api.dzidzoe.com`);
+    cleaned = cleaned.replace(/dashboard\.dzidzoe\.com/g, 'api.dzidzoe.com');
+  }
+  
+  // Détecter les URLs avec deux domaines (ex: dashboard.dzidzoe.com/api.dzidzoe.com)
+  // Cas 1: Avec slash: https://dashboard.dzidzoe.com/api.dzidzoe.com
+  if (/^https?:\/\/[^\/]+\/api\.[^\/]+/i.test(cleaned)) {
+    const apiDomainMatch = cleaned.match(/\/api\.[^\/]+/i);
+    if (apiDomainMatch) {
+      const apiDomain = apiDomainMatch[0].substring(1); // Enlever le slash
+      console.warn(`URL malformée détectée: ${cleaned}. Correction automatique vers https://${apiDomain}`);
+      cleaned = `https://${apiDomain}`;
+    }
+  }
+  // Cas 2: Sans slash: https://dashboard.dzidzoe.comapi.dzidzoe.com (domaine collé)
+  else if (/^https?:\/\/[^\/]+\.(com|net|org|io|fr)api\.[^\/]+/i.test(cleaned)) {
+    const apiDomainMatch = cleaned.match(/\.(com|net|org|io|fr)(api\.[^\/]+)/i);
+    if (apiDomainMatch && apiDomainMatch[2]) {
+      const apiDomain = apiDomainMatch[2];
+      console.warn(`URL malformée détectée: ${cleaned}. Correction automatique vers https://${apiDomain}`);
+      cleaned = `https://${apiDomain}`;
+    }
+  }
+  
+  return cleaned;
+}
 
 export const API_CONFIG = {
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000',
+  baseURL: cleanBaseURL(import.meta.env.VITE_API_URL),
   version: import.meta.env.VITE_API_VERSION || 'v1',
   timeout: 30000,
-  withCredentials: true, // Important pour les cookies JWT
+  withCredentials: true, 
 } as const;
 
-/**
- * Endpoints de l'API
- */
+
 export const API_ENDPOINTS = {
-  // Authentication
   auth: {
     register: '/auth/register',
     login: '/auth/login',
@@ -21,7 +54,6 @@ export const API_ENDPOINTS = {
     me: '/auth/me',
   },
   
-  // Assistants
   assistants: {
     list: '/assistants',
     create: '/assistants',
@@ -31,13 +63,10 @@ export const API_ENDPOINTS = {
     embed: (id: string) => `/assistants/${id}/embed`,
   },
   
-  // Health
   health: '/health',
 } as const;
 
-/**
- * Construire l'URL complète d'un endpoint
- */
+
 export function buildApiUrl(endpoint: string): string {
   return `${API_CONFIG.baseURL}/api/${API_CONFIG.version}${endpoint}`;
 }

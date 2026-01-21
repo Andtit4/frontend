@@ -276,7 +276,7 @@ router.beforeEach(async (to, from, next) => {
   const authStore = useAuthStore()
   
   // Mettre à jour le titre de la page
-  document.title = (to.meta.title as string) || 'AI Assistant SaaS'
+  document.title = (to.meta.title as string) || 'Dzidzoe Brain SaaS'
   
   // Vérifier si la route nécessite une authentification
   if (to.meta.requiresAuth) {

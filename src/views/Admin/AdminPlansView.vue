@@ -196,13 +196,7 @@
                     required
                     class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   >
-                    <option value="EUR">EUR (€)</option>
-                    <option value="USD">USD ($)</option>
-                    <option value="GBP">GBP (£)</option>
-                    <option value="XOF">XOF (FCFA)</option>
-                    <option value="XAF">XAF (FCFA)</option>
-                    <option value="CAD">CAD ($)</option>
-                    <option value="CHF">CHF (Fr)</option>
+                    <option value="FCFA">F CFA</option>
                   </select>
                 </div>
                 <div>
@@ -354,7 +348,7 @@ const form = ref({
   slug: '',
   description: '',
   price: 0,
-  currency: 'EUR',
+  currency: 'FCFA',
   interval: 'month' as 'month' | 'year',
   features: {
     maxAssistants: 1,
@@ -397,7 +391,7 @@ function openCreateModal() {
     slug: '',
     description: '',
     price: 0,
-    currency: 'EUR',
+    currency: 'FCFA',
     interval: 'month',
     features: {
       maxAssistants: 1,

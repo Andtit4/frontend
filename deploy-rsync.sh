@@ -138,6 +138,29 @@ podman-compose -f docker-compose.podman.yml up -d
 echo "⏳ Attente (15s)..."
 sleep 15
 
+echo "📦 Copie des fichiers vers /var/www/dashboard/..."
+# Extraire les fichiers du conteneur ou copier depuis dist
+if [ -d "dist" ]; then
+    echo "   Copie depuis dist/ local..."
+    sudo rm -rf /var/www/dashboard/*
+    sudo cp -r dist/* /var/www/dashboard/
+    sudo chown -R nginx:nginx /var/www/dashboard/
+    echo "✅ Fichiers copiés vers /var/www/dashboard/"
+else
+    echo "   Extraction depuis le conteneur..."
+    CONTAINER_ID=$(podman ps -a --filter "name=ia-assist-frontend" --format "{{.ID}}" | head -1)
+    if [ ! -z "$CONTAINER_ID" ]; then
+        podman cp ${CONTAINER_ID}:/usr/share/nginx/html/. /var/www/dashboard/ 2>/dev/null || true
+        sudo chown -R nginx:nginx /var/www/dashboard/
+        echo "✅ Fichiers extraits depuis le conteneur"
+    else
+        echo "⚠️  Impossible de trouver le conteneur"
+    fi
+fi
+
+echo "🔄 Rechargement de nginx..."
+sudo nginx -t && sudo systemctl reload nginx 2>/dev/null || sudo service nginx reload 2>/dev/null || echo "⚠️  Rechargement manuel de nginx requis"
+
 echo "🏥 Test de santé..."
 if curl -f http://localhost:6011/health > /dev/null 2>&1; then
     echo "✅ Frontend opérationnel"
