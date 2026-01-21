@@ -124,6 +124,15 @@ const router = createRouter({
       }
     },
     {
+      path: '/pricing',
+      name: 'Pricing',
+      component: () => import('@/views/Pricing/PricingView.vue'),
+      meta: { 
+        requiresAuth: true,
+        title: 'Plans d\'abonnement'
+      }
+    },
+    {
       path: '/assistants/:id/knowledge-base',
       name: 'AssistantKnowledgeBase',
       component: () => import('@/views/Assistant/AssistantKnowledgeBaseView.vue'),

@@ -83,6 +83,27 @@ export const userApi = {
   async changePassword(data: ChangePasswordData): Promise<ApiResponse<null>> {
     return apiClient.put<null>('/users/password', data);
   },
+
+  /**
+   * Récupérer les plans d'abonnement disponibles
+   */
+  async getPlans(): Promise<ApiResponse<{ plans: any[] }>> {
+    return apiClient.get<{ plans: any[] }>('/subscriptions/plans');
+  },
+
+  /**
+   * Créer une session Stripe Checkout
+   */
+  async createCheckoutSession(planId: string): Promise<ApiResponse<{ checkoutUrl: string }>> {
+    return apiClient.post<{ checkoutUrl: string }>('/subscriptions/checkout', { planId });
+  },
+
+  /**
+   * Vérifier une session Stripe et mettre à jour l'abonnement
+   */
+  async verifySession(sessionId: string): Promise<ApiResponse<{ paid: boolean; subscription?: any }>> {
+    return apiClient.get<{ paid: boolean; subscription?: any }>(`/subscriptions/verify-session/${sessionId}`);
+  },
 };
 
 export default userApi;

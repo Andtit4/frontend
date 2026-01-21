@@ -335,6 +335,7 @@
             <!-- Upgrade Button -->
             <button
               v-if="subscription.plan === 'free'"
+              @click="$router.push('/pricing')"
               class="w-full px-6 py-4 bg-white text-[#9c1ffb] rounded-xl hover:bg-gray-100 transition font-bold shadow-lg"
             >
               Passer à un plan supérieur
