@@ -58,7 +58,7 @@
 
           <div class="mb-6">
             <div class="text-4xl font-bold text-gray-900 mb-2">
-              {{ plan.price }} {{ plan.currency }}
+              {{ formatPrice(plan.price) }}
               <span class="text-xl font-normal text-gray-600">/{{ plan.interval === 'month' ? 'mois' : 'an' }}</span>
             </div>
             <p class="text-sm text-gray-600 font-medium">{{ plan.description }}</p>
@@ -458,6 +458,13 @@ function confirmDelete(plan: SubscriptionPlanModel) {
   if (confirm(`Êtes-vous sûr de vouloir supprimer le plan "${plan.name}" ?`)) {
     deletePlan(plan._id);
   }
+}
+
+function formatPrice(amount: number): string {
+  return new Intl.NumberFormat('fr-FR', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0
+  }).format(amount) + ' F CFA';
 }
 
 async function deletePlan(planId: string) {

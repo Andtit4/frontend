@@ -192,7 +192,7 @@
                   >
                     <option value="">-- Sélectionner un plan --</option>
                     <option v-for="plan in availablePlans" :key="plan._id" :value="plan._id">
-                      {{ plan.name }} - {{ plan.price }} {{ plan.currency }}/{{ plan.interval === 'month' ? 'mois' : 'an' }}
+                      {{ plan.name }} - {{ formatPrice(plan.price) }}/{{ plan.interval === 'month' ? 'mois' : 'an' }}
                     </option>
                   </select>
                   <p class="text-xs text-gray-600 mt-3 font-medium">
@@ -458,6 +458,13 @@ async function deleteUser() {
   } catch (err: any) {
     alert('Erreur: ' + err.message);
   }
+}
+
+function formatPrice(amount: number): string {
+  return new Intl.NumberFormat('fr-FR', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0
+  }).format(amount) + ' F CFA';
 }
 
 function getUserInitials(user: any): string {

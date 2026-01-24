@@ -139,6 +139,76 @@
             </p>
           </div>
         </div>
+
+        <!-- Tracking Links -->
+        <div v-if="order.trackingUrl" class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8">
+          <h3 class="text-2xl font-bold text-gray-900 mb-6">📦 Liens de suivi</h3>
+          
+          <!-- Client Tracking Link -->
+          <div class="mb-6">
+            <div class="flex items-center gap-2 mb-3">
+              <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+              </svg>
+              <p class="text-sm font-bold text-blue-900">Lien de suivi client</p>
+            </div>
+            <div class="flex items-center gap-3 p-4 bg-blue-50 border-2 border-blue-200 rounded-xl">
+              <input
+                type="text"
+                :value="order.trackingUrl"
+                readonly
+                class="flex-1 px-4 py-2 bg-white border border-blue-200 rounded-lg text-sm text-gray-700 font-mono"
+              />
+              <button
+                @click="copyToClipboard(order.trackingUrl)"
+                class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold transition"
+              >
+                Copier
+              </button>
+              <a
+                :href="order.trackingUrl"
+                target="_blank"
+                class="px-4 py-2 bg-blue-100 hover:bg-blue-200 text-blue-700 rounded-lg text-sm font-semibold transition"
+              >
+                Ouvrir
+              </a>
+            </div>
+          </div>
+
+          <!-- Delivery Driver Link (only for delivery orders) -->
+          <div v-if="order.deliveryType === 'delivery'">
+            <div class="flex items-center gap-2 mb-3">
+              <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+              </svg>
+              <p class="text-sm font-bold text-green-900">Lien pour le livreur (GPS tracking)</p>
+            </div>
+            <div class="flex items-center gap-3 p-4 bg-green-50 border-2 border-green-200 rounded-xl">
+              <input
+                type="text"
+                :value="getDriverTrackingUrl(order)"
+                readonly
+                class="flex-1 px-4 py-2 bg-white border border-green-200 rounded-lg text-sm text-gray-700 font-mono"
+              />
+              <button
+                @click="copyToClipboard(getDriverTrackingUrl(order))"
+                class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-semibold transition"
+              >
+                Copier
+              </button>
+              <a
+                :href="getDriverTrackingUrl(order)"
+                target="_blank"
+                class="px-4 py-2 bg-green-100 hover:bg-green-200 text-green-700 rounded-lg text-sm font-semibold transition"
+              >
+                Ouvrir
+              </a>
+            </div>
+            <p class="text-xs text-green-700 mt-2 ml-1">
+              💡 Envoyez ce lien au livreur pour qu'il puisse activer le GPS tracking en temps réel
+            </p>
+          </div>
+        </div>
       </div>
     </div>
   </ModernLayout>
@@ -228,8 +298,26 @@ function getStatusClass(status: string): string {
   return classes[status] || 'bg-gray-100 text-gray-800';
 }
 
+function getDriverTrackingUrl(order: any): string {
+  // Le lien du livreur est le trackingUrl avec /delivery/ à la place de /track/
+  if (!order.trackingUrl) return '';
+  return order.trackingUrl.replace('/track/', '/delivery/');
+}
+
+async function copyToClipboard(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    alert('Lien copié dans le presse-papiers !');
+  } catch (err) {
+    console.error('Erreur lors de la copie:', err);
+    alert('Erreur lors de la copie du lien');
+  }
+}
+
 onMounted(() => {
   loadOrderDetails();
 });
 </script>
+
+
 

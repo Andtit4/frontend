@@ -168,6 +168,21 @@
       color: white;
     }
 
+    .ai-assistant-message-content a {
+      color: #2563eb;
+      text-decoration: underline;
+      font-weight: 500;
+    }
+
+    .ai-assistant-message.user .ai-assistant-message-content a {
+      color: white;
+      text-decoration: underline;
+    }
+
+    .ai-assistant-message-content a:hover {
+      opacity: 0.8;
+    }
+
     .ai-assistant-language-selection {
       padding: 16px;
       text-align: center;
@@ -379,6 +394,40 @@
       to { transform: rotate(360deg); }
     }
 
+    .ai-assistant-location-btn {
+      margin-top: 12px;
+      padding: 12px 20px;
+      background: ${WIDGET_CONFIG.primaryColor || '#3B82F6'};
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: opacity 0.2s, transform 0.2s;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .ai-assistant-location-btn:hover:not(:disabled) {
+      opacity: 0.9;
+      transform: translateY(-1px);
+    }
+
+    .ai-assistant-location-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .ai-assistant-location-btn svg {
+      width: 18px;
+      height: 18px;
+      fill: currentColor;
+    }
+
     @media (max-width: 480px) {
       .ai-assistant-chat {
         width: calc(100vw - 40px);
@@ -484,18 +533,37 @@
   let isRecording = false;
 
   // Fonctions utilitaires
-  function apiRequest(endpoint, options = {}) {
-    return fetch(`${API_URL}/api/v1/widget${endpoint}`, {
-      ...options,
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': API_KEY,
-        ...options.headers
+  async function apiRequest(endpoint, options = {}) {
+    try {
+      const response = await fetch(`${API_URL}/api/v1/widget${endpoint}`, {
+        ...options,
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': API_KEY,
+          ...options.headers
+        }
+      });
+
+      // Lire le body même en cas d'erreur pour obtenir le message détaillé
+      const data = await response.json();
+
+      if (!response.ok) {
+        // Extraire le message d'erreur du body si disponible
+        const errorMessage = data.error || data.message || `Erreur HTTP ${response.status}`;
+        console.error(`[AI Assistant] Erreur API ${response.status}:`, errorMessage);
+        throw new Error(errorMessage);
       }
-    }).then(res => {
-      if (!res.ok) throw new Error('Erreur API');
-      return res.json();
-    });
+
+      return data;
+    } catch (error) {
+      // Si c'est déjà une Error avec un message, la relancer
+      if (error instanceof Error) {
+        throw error;
+      }
+      // Sinon, créer une nouvelle erreur
+      console.error('[AI Assistant] Erreur de requête:', error);
+      throw new Error('Erreur de connexion à l\'API');
+    }
   }
 
   function addMessage(content, role = 'assistant') {
@@ -505,20 +573,81 @@
     const contentDiv = document.createElement('div');
     contentDiv.className = 'ai-assistant-message-content';
     
-    // Convertir le markdown basique en HTML (images)
-    const htmlContent = content.replace(
-      /!\[([^\]]*)\]\(([^)]+)\)/g,
-      '<img src="$2" alt="$1" />'
-    );
+    // Détecter le tag REQUEST_LOCATION et le retirer du contenu affiché
+    const hasLocationRequest = content.includes('<!-- REQUEST_LOCATION -->');
+    const cleanContent = content.replace(/<!-- REQUEST_LOCATION -->/g, '').trim();
     
-    // Utiliser innerHTML pour les images, sinon textContent
-    if (htmlContent !== content) {
-      contentDiv.innerHTML = htmlContent;
-    } else {
-      contentDiv.textContent = content;
+    // Convertir le markdown basique en HTML (images et liens)
+    // On utilise des placeholders pour éviter que les URLs dans les balises soient converties en liens
+    let htmlContent = cleanContent;
+    
+    // 0. Détecter et conserver les balises img HTML déjà présentes (au cas où)
+    const imagePlaceholders = [];
+    htmlContent = htmlContent.replace(/<img\s+[^>]*src=["']([^"']+)["'][^>]*alt=["']([^"']*)["'][^>]*\/?>/gi, (match, url, alt) => {
+      const placeholder = `__IMAGE_${imagePlaceholders.length}__`;
+      imagePlaceholders.push(`<img src="${url}" alt="${alt}" />`);
+      return placeholder;
+    });
+    htmlContent = htmlContent.replace(/<img\s+[^>]*src=["']([^"']+)["'][^>]*\/?>/gi, (match, url) => {
+      const placeholder = `__IMAGE_${imagePlaceholders.length}__`;
+      imagePlaceholders.push(`<img src="${url}" alt="" />`);
+      return placeholder;
+    });
+    
+    // 1. Protéger et convertir les images markdown
+    htmlContent = htmlContent.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (match, alt, url) => {
+      const placeholder = `__IMAGE_${imagePlaceholders.length}__`;
+      imagePlaceholders.push(`<img src="${url}" alt="${alt}" />`);
+      return placeholder;
+    });
+    
+    // 2. Protéger et convertir les liens markdown
+    const linkPlaceholders = [];
+    htmlContent = htmlContent.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, text, url) => {
+      const placeholder = `__LINK_${linkPlaceholders.length}__`;
+      linkPlaceholders.push(`<a href="${url}" target="_blank" rel="noopener noreferrer">${text}</a>`);
+      return placeholder;
+    });
+    
+    // 3. Convertir les URLs directes restantes (qui ne sont pas dans les markdown)
+    htmlContent = htmlContent.replace(/(https?:\/\/[^\s<>"]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
+    
+    // 4. Restaurer les placeholders
+    imagePlaceholders.forEach((img, i) => {
+      htmlContent = htmlContent.replace(`__IMAGE_${i}__`, img);
+    });
+    linkPlaceholders.forEach((link, i) => {
+      htmlContent = htmlContent.replace(`__LINK_${i}__`, link);
+    });
+    
+    // 5. Sauts de ligne
+    htmlContent = htmlContent.replace(/\n/g, '<br>');
+    
+    // Debug: afficher le HTML généré
+    if (imagePlaceholders.length > 0) {
+      console.log('[AI Assistant] Images détectées:', imagePlaceholders.length);
+      console.log('[AI Assistant] HTML généré:', htmlContent);
     }
     
+    // Utiliser innerHTML pour le contenu enrichi
+    contentDiv.innerHTML = htmlContent;
+    
     messageDiv.appendChild(contentDiv);
+    
+    // Ajouter le bouton de localisation si nécessaire
+    if (hasLocationRequest && role === 'assistant') {
+      const locationBtn = document.createElement('button');
+      locationBtn.className = 'ai-assistant-location-btn';
+      locationBtn.innerHTML = `
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+        </svg>
+        ${selectedLanguage === 'en' ? 'Share my location' : 'Prendre ma localisation'}
+      `;
+      locationBtn.addEventListener('click', handleLocationRequest);
+      messageDiv.appendChild(locationBtn);
+    }
+    
     messagesContainer.appendChild(messageDiv);
     messagesContainer.scrollTop = messagesContainer.scrollHeight;
   }
@@ -540,6 +669,89 @@
   function hideLoader() {
     const loader = document.getElementById('ai-assistant-loader-msg');
     if (loader) loader.remove();
+  }
+
+  async function handleLocationRequest(event) {
+    const button = event.target.closest('.ai-assistant-location-btn');
+    if (!button) return;
+
+    button.disabled = true;
+    const originalText = button.innerHTML;
+    button.innerHTML = `
+      <svg class="ai-assistant-loader" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none" opacity="0.25"/>
+        <path fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/>
+      </svg>
+      ${selectedLanguage === 'en' ? 'Getting location...' : 'Récupération de la localisation...'}
+    `;
+
+    try {
+      if (!navigator.geolocation) {
+        throw new Error(selectedLanguage === 'en' 
+          ? 'Geolocation is not supported by your browser'
+          : 'La géolocalisation n\'est pas supportée par votre navigateur');
+      }
+
+      // Demander la permission de géolocalisation
+      const position = await new Promise((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: true,
+          timeout: 10000,
+          maximumAge: 0
+        });
+      });
+
+      const { latitude, longitude, accuracy } = position.coords;
+
+      // Envoyer les coordonnées à l'API comme un message
+      const locationMessage = `${selectedLanguage === 'en' ? 'My location' : 'Ma localisation'}: ${latitude}, ${longitude}`;
+      
+      // Afficher le message de l'utilisateur avec les coordonnées
+      addMessage(locationMessage, 'user');
+      
+      // Envoyer à l'API
+      showLoader();
+      try {
+        const response = await apiRequest('/message', {
+          method: 'POST',
+          body: JSON.stringify({ 
+            conversationId, 
+            message: locationMessage,
+            location: {
+              latitude,
+              longitude,
+              accuracy
+            },
+            language: selectedLanguage 
+          })
+        });
+
+        hideLoader();
+
+        if (response.success && response.data.message) {
+          addMessage(response.data.message, 'assistant');
+        }
+      } catch (error) {
+        hideLoader();
+        console.error('[AI Assistant] Erreur envoi localisation:', error);
+        const errorMsg = selectedLanguage === 'en'
+          ? 'Error sending location.'
+          : 'Erreur lors de l\'envoi de la localisation.';
+        addMessage(errorMsg, 'assistant');
+      }
+
+      // Masquer le bouton après utilisation
+      button.style.display = 'none';
+
+    } catch (error) {
+      console.error('[AI Assistant] Erreur géolocalisation:', error);
+      const errorMsg = selectedLanguage === 'en'
+        ? 'Unable to get your location. Please enter your address manually.'
+        : 'Impossible d\'obtenir votre localisation. Veuillez entrer votre adresse manuellement.';
+      addMessage(errorMsg, 'assistant');
+      button.disabled = false;
+      button.innerHTML = originalText;
+    }
   }
 
   async function translateQuestions(questions, targetLang) {

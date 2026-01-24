@@ -96,3 +96,5 @@ echo "  podman-compose -f docker-compose.podman.yml build --no-cache"
 echo "  podman-compose -f docker-compose.podman.yml up -d"
 echo ""
 
+
+

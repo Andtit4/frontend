@@ -71,8 +71,7 @@
             <h3 class="text-2xl font-bold text-gray-900 mb-2">{{ plan.name }}</h3>
             <p class="text-gray-600 text-sm mb-6">{{ plan.description }}</p>
             <div class="mb-4">
-              <span class="text-5xl font-bold text-gray-900">{{ plan.price }}</span>
-              <span class="text-xl text-gray-600 ml-2">{{ plan.currency }}</span>
+              <span class="text-5xl font-bold text-gray-900">{{ formatPrice(plan.price) }}</span>
             </div>
             <p class="text-sm text-gray-500">
               /{{ plan.interval === 'month' ? 'mois' : 'an' }}
@@ -247,6 +246,13 @@ function getPlanName(plan: string): string {
     business: 'Business'
   };
   return labels[plan] || plan;
+}
+
+function formatPrice(amount: number): string {
+  return new Intl.NumberFormat('fr-FR', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0
+  }).format(amount) + ' F CFA';
 }
 
 function getStatusLabel(status: string): string {
