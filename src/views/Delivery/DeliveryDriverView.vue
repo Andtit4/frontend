@@ -91,7 +91,7 @@
             </li>
           </ul>
           <p class="mt-2 font-bold text-gray-900">
-            Total : {{ order.total.toFixed(2) }} {{ order.currency }}
+            Total : {{ order.total.toFixed(0) }} FCFA
           </p>
         </div>
       </div>
@@ -199,7 +199,7 @@ const trackingDuration = computed(() => {
 
 async function loadOrder() {
   try {
-    const response = await ordersApi.getOrderByToken(token);
+    const response = await ordersApi.getOrderByDeliveryToken(token);
     if (response.success && response.data) {
       order.value = response.data.order;
       

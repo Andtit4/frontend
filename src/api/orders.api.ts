@@ -46,6 +46,18 @@ export enum DeliveryType {
   PICKUP = 'pickup'
 }
 
+export interface DeliveryPerson {
+  name: string;
+  phone: string;
+  token?: string;
+  currentLocation?: {
+    latitude: number;
+    longitude: number;
+    accuracy?: number;
+    lastUpdate?: string;
+  };
+}
+
 export interface Order {
   _id: string;
   assistant: string;
@@ -54,6 +66,7 @@ export interface Order {
   products: OrderProduct[];
   deliveryType: DeliveryType;
   deliveryAddress?: DeliveryAddress;
+  deliveryPerson?: DeliveryPerson;
   subtotal: number;
   deliveryFee: number;
   total: number;
@@ -160,6 +173,13 @@ export async function getOrderByToken(token: string): Promise<ApiResponse<{ orde
 }
 
 /**
+ * Récupérer une commande par le token du livreur (public)
+ */
+export async function getOrderByDeliveryToken(token: string): Promise<ApiResponse<{ order: Order }>> {
+  return apiClient.get(`/orders/delivery/${token}`);
+}
+
+/**
  * Récupérer une commande par ID
  */
 export async function getOrderById(id: string): Promise<ApiResponse<{ order: Order; tracking: DeliveryTracking | null }>> {
@@ -182,33 +202,24 @@ export async function updateOrderStatus(
  */
 export async function updateDeliveryPerson(
   orderId: string,
-  data: {
-    deliveryPerson?: {
-      name: string;
-      phone?: string;
-      vehicleType?: string;
-    };
-    estimatedDeliveryTime?: string;
-    estimatedDistance?: number;
-  }
-): Promise<ApiResponse<{ tracking: DeliveryTracking }>> {
-  return apiClient.put(`/orders/${orderId}/delivery-person`, data);
+  name: string,
+  phone: string
+): Promise<ApiResponse<{ order: Order; deliveryUrl: string; message: string }>> {
+  return apiClient.put(`/orders/${orderId}/delivery-person`, { name, phone });
 }
 
 /**
  * Mettre à jour la position du livreur (public, pour l'app livreur)
  */
 export async function updateDeliveryLocation(
-  trackingToken: string,
+  deliveryToken: string,
   data: {
     latitude: number;
     longitude: number;
     accuracy?: number;
-    speed?: number;
-    heading?: number;
   }
 ): Promise<ApiResponse<{ message: string; currentLocation: DeliveryLocation }>> {
-  return apiClient.put(`/orders/track/${trackingToken}/location`, data);
+  return apiClient.put(`/orders/delivery/${deliveryToken}/location`, data);
 }
 
 /**
@@ -222,6 +233,7 @@ export const ordersApi = {
   createOrder,
   getOrders,
   getOrderByToken,
+  getOrderByDeliveryToken,
   getOrderById,
   updateOrderStatus,
   updateDeliveryPerson,
